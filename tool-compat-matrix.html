@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="t-p8-02-e12-grow">工具兼容矩阵与实测登记（T-P8-02 / E12 GROW）</h1>
+<blockquote>
+<p>建立日期：2026-12-10。范围：<code>token-proxy-dev/da-hub</code> 活跃仓；工具配置模板来自 <code>da-hub/static/js/pages/tools.js</code>（E8 T-P8-01），本文件只做<strong>兼容性口径 + 实测证据登记</strong>，不改工具模板代码。
+验收锚点：<code>docs/04B_多Agent推进看板_细粒度任务拆分与进度.md</code> T-P8-02（①六款逐款实测 ②每款记录配置与调用证据 ③失败项如实登记）。</p>
+</blockquote>
+<h2 id="1">1. 结论先行（诚实边界）</h2>
+<p><strong>六款工具本轮均无真实调用成功证据。</strong> 当前沙箱环境未安装任一目标客户端，也没有可用账号/真实 Key/外网联调条件；所有条目的调用证据状态统一为 <code>NOT_VERIFIED / BLOCKED</code>。本文件提供的是<strong>可复现 drill + 阻塞登记</strong>，不是「已调通」证明。</p>
+<p>没有任何一款工具被写成「实测通过」；凡出现成功样例，必须是用户在自己环境按 §5 drill 留存的输出，并经人工回填本表。</p>
+<h3 id="11">1.1 环境探测（真实命令输出）</h3>
+<pre><code>$ for c in claude cursor cherry-studio openclaw cline code immersive-translate Translator; do printf '%-22s' &quot;$c&quot;; command -v &quot;$c&quot; || echo 'NOT_FOUND'; done
+claude                NOT_FOUND
+cursor                NOT_FOUND
+cherry-studio         NOT_FOUND
+openclaw              NOT_FOUND
+cline                 NOT_FOUND
+code                  NOT_FOUND
+immersive-translate   NOT_FOUND
+Translator            NOT_FOUND
+$ node --version  → v20.18.0
+$ python3 --version → Python 3.11.7
+</code></pre>
+<p>结论：<code>claude</code>/<code>cline</code>/<code>openclaw</code> 等 CLI 不存在；Cursor、Cherry Studio、沉浸式翻译为 GUI/扩展，当前无图形会话与账号；因此<strong>没有真实配置入口可操作</strong>。</p>
+<h2 id="2-github">2. GitHub 优先：参考项目对比与裁剪</h2>
+<p>本轮先查成熟开源项目/官方开源文档，再裁剪到本项目现状；不照抄、不引入第三方 SDK。</p>
+<h3 id="21">2.1 工具配置模板参考</h3>
+<table>
+<thead>
+<tr>
+<th>参考项目（URL）</th>
+<th>成熟做法</th>
+<th>本项目借鉴</th>
+<th>裁剪/不采纳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>anthropics/claude-code</code> 官方 LLM 网关文档 <a href="https://code.claude.com/docs/zh-CN/llm-gateway-connect">https://code.claude.com/docs/zh-CN/llm-gateway-connect</a>（仓库 <a href="https://github.com/anthropics/claude-code">https://github.com/anthropics/claude-code</a>）</td>
+<td><code>ANTHROPIC_BASE_URL</code> 指定网关；Bearer 网关用 <code>ANTHROPIC_AUTH_TOKEN</code>，<code>x-api-key</code> 网关用 API Key；CI 中两者语义不同</td>
+<td>Claude Code 模板保留 <code>ANTHROPIC_BASE_URL</code> + <code>ANTHROPIC_AUTH_TOKEN</code> + <code>ANTHROPIC_MODEL</code> 三元组</td>
+<td>不采纳 GitHub Actions 的 secret 注入写法（本项目为控制台生成配置，不写 CI）</td>
+</tr>
+<tr>
+<td><code>cline/cline</code> 官方 OpenAI Compatible 文档 <a href="https://docs.cline.bot/provider-config/openai-compatible">https://docs.cline.bot/provider-config/openai-compatible</a>；仓库参考 <a href="https://github.com/cline/cline/blob/main/.agents/skills/cline-sdk/references/providers/REFERENCE.html">https://github.com/cline/cline/blob/main/.agents/skills/cline-sdk/references/providers/REFERENCE.md</a></td>
+<td>三必填项 Base URL / API Key / Model ID，另有 Verify 连接按钮与模型能力/价格配置</td>
+<td>Cline 模板沿用三必填项；drill 增加 <code>/v1/models</code> 只读校验作为「Verify 替代」</td>
+<td>不实现 SDK 级 <code>Agent</code>/Gateway（超出范围）</td>
+</tr>
+<tr>
+<td><code>CherryHQ/cherry-studio-docs</code> <a href="https://github.com/CherryHQ/cherry-studio-docs/blob/main/pre-basic/providers/README.html">https://github.com/CherryHQ/cherry-studio-docs/blob/main/pre-basic/providers/README.md</a></td>
+<td>设置→模型服务→添加 Provider→填 API Key/API 地址→获取模型列表→检测；区分 OpenAI 兼容 <code>/v1/chat/completions</code> 与 Anthropic 兼容 <code>/v1/messages</code></td>
+<td>Cherry Studio 模板用 OpenAI 兼容地址；drill 先取模型列表再检测</td>
+<td>不宣称已覆盖 Cherry Agent 的 Anthropic 类型</td>
+</tr>
+<tr>
+<td>OpenClaw 官方自定义 Provider 文档 <a href="https://docs.openclaw.ai/gateway/config-tools/custom-providers">https://docs.openclaw.ai/gateway/config-tools/custom-providers</a></td>
+<td><code>models.providers.&lt;id&gt;.baseUrl</code> + <code>apiKey</code> + <code>api: openai-completions</code>，自定义 baseUrl 同时是网络信任决策</td>
+<td>OpenClaw 条目标注「当前 tools.js 为环境变量通用口径，官方为配置 JSON，需按实际版本核对」</td>
+<td>不把环境变量模板冒充官方配置结构</td>
+</tr>
+<tr>
+<td><code>bilibili/Index-Translate</code> 的沉浸式翻译配置指南 <a href="https://github.com/bilibili/Index-Translate/blob/main/docs/immersive_translate.html">https://github.com/bilibili/Index-Translate/blob/main/docs/immersive_translate.md</a></td>
+<td>OpenAI 翻译服务 API URL 必须以 <code>/v1</code> 结尾、模型名需匹配、可用占位 Key、先 Test Service 再翻译</td>
+<td>沉浸式翻译模板填写 <code>/v1/chat/completions</code>；drill 要求先小页面测试</td>
+<td>不采纳其桥接代理/WAF 绕过方案（本项目无本地代理）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-playground-t-p8-03">2.2 Playground 导出/对比参考（供 T-P8-03 同步登记）</h3>
+<table>
+<thead>
+<tr>
+<th>参考项目（URL）</th>
+<th>成熟做法</th>
+<th>本项目借鉴</th>
+<th>裁剪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ZZZ234234234/ModelDock</code> <a href="https://github.com/ZZZ234234234/ModelDock">https://github.com/ZZZ234234234/ModelDock</a></td>
+<td>2–4 模型并行对比；演示数据本地生成并与真实调用记录分开；Playground 导出 cURL/Python/JavaScript；无单价或用量显示 Unknown 而非免费；API Key 默认仅内存</td>
+<td>T-P8-03 采用 2 模型并排、mock 与计费闸门分离、三格式导出、缺值标未知</td>
+<td>不引入 React/IndexedDB/加密密钥库；本项目只做站内原生 JS 模块</td>
+</tr>
+<tr>
+<td><code>ChenZhongPu/Doo</code> <a href="https://github.com/ChenZhongPu/Doo">https://github.com/ChenZhongPu/Doo</a></td>
+<td>同一 prompt 多预设对比，查看请求/延迟/token，导出 curl/Python 供基准脚本复用；本地单文件运行</td>
+<td>对比视图保留「同 prompt + 请求计划」结构；导出内容自包含</td>
+<td>不做二进制/SQLite/历史库，避免引入外部依赖与凭据落盘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3">3. 兼容矩阵总表</h2>
+<p>统一占位 Key 恒为 <code>sk-xxxx</code>（<code>tools.js:27</code>），真实 Key 不回显、不存储、不写进生成结果（<code>tools.js:322-331</code>）。<code>BASE</code> 指平台对外地址，<code>MODEL</code> 指模型广场已上架 ID。</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>工具</th>
+<th>配置入口与字段</th>
+<th>模板位置</th>
+<th>官方/开源依据</th>
+<th>调用证据状态</th>
+<th>失败/阻塞原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Claude Code</td>
+<td><code>ANTHROPIC_BASE_URL=$BASE</code>；<code>ANTHROPIC_AUTH_TOKEN=sk-xxxx</code>；<code>ANTHROPIC_MODEL=$MODEL</code></td>
+<td><code>tools.js:100-114</code></td>
+<td>Claude Code 官方网关文档 §2.1</td>
+<td>NOT_VERIFIED / BLOCKED</td>
+<td>CLI 未安装；无 Anthropic 协议账号与 Key</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cursor</td>
+<td>Settings→Models；Override OpenAI Base URL=<code>$BASE/v1</code>；Key；Add model</td>
+<td><code>tools.js:115-129</code></td>
+<td>Cline/Cherry 通用 OpenAI 兼容三必填口径；Cursor Verify 行为见社区实践</td>
+<td>NOT_VERIFIED / BLOCKED</td>
+<td>GUI/账号缺失；保存时可能联网校验 Key，占位符无法通过</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Cherry Studio</td>
+<td>设置→模型服务→添加 OpenAI 兼容 Provider；API 地址 <code>$BASE/v1</code>；Key；模型 ID；检测</td>
+<td><code>tools.js:130-144</code></td>
+<td>Cherry Studio 官方文档 §2.1</td>
+<td>NOT_VERIFIED / BLOCKED</td>
+<td>GUI 未安装；<code>/v1</code> 是否自动拼接需按客户端版本验证</td>
+</tr>
+<tr>
+<td>4</td>
+<td>OpenClaw</td>
+<td>模板 A（通用 env）：<code>OPENAI_BASE_URL=$BASE/v1</code> / Key / Model；模板 B（官方）：<code>models.providers.*.{baseUrl,apiKey,api=openai-completions,models}</code>，两套已对齐（§4.4）</td>
+<td><code>tools.js</code> OpenClaw 模板</td>
+<td>OpenClaw 官方自定义 Provider 文档</td>
+<td>NOT_VERIFIED / BLOCKED</td>
+<td><code>openclaw NOT_FOUND</code>；无账号/环境，模板已对齐但真实 CLI 实测未执行</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Cline</td>
+<td>VS Code 扩展设置；API Provider=OpenAI Compatible；Base URL=<code>$BASE/v1</code>；Key；Model ID；Verify</td>
+<td><code>tools.js:159-173</code></td>
+<td>Cline 官方文档</td>
+<td>NOT_VERIFIED / BLOCKED</td>
+<td><code>code</code> 命令/VS Code 扩展与账号缺失；模型能力（tool use）未验证</td>
+</tr>
+<tr>
+<td>6</td>
+<td>沉浸式翻译</td>
+<td>设置→翻译服务→OpenAI；自定义地址 <code>$BASE/v1/chat/completions</code>；Key；模型；设为默认</td>
+<td><code>tools.js:174-188</code></td>
+<td><code>bilibili/Index-Translate</code> 配置指南</td>
+<td>NOT_VERIFIED / BLOCKED</td>
+<td>浏览器扩展/图形会话缺失；大量短文本请求的限额与 CORS 未验证</td>
+</tr>
+</tbody>
+</table>
+<p><strong>协议口径事实</strong>：平台网关提供 <code>/v1/chat/completions</code>（OpenAI 兼容）、<code>/v1/messages</code>（Anthropic）、<code>/v1/embeddings</code>、<code>/v1/models</code>（<code>da-hub/static/index.html</code> 的 <code>renderPlayground</code> 端点清单）；模型 ID 来源为公开只读 <code>GET /api/market/models</code>。工具侧兼容性仍取决于客户端版本与模型能力，不能由端点存在反推「已调通」。</p>
+<h2 id="4">4. 六份逐款实测记录</h2>
+<p>以下每份都按「配置证据 / drill 步骤 / 期望证据 / 本轮实际结果」四段写。drill 步骤中的真实调用<strong>必须由用户在自己环境显式确认后执行</strong>；本轮没有执行任何计费调用。</p>
+<h3 id="41-claude-code-idtc-cc-01">4.1 Claude Code（记录 ID：TC-CC-01）</h3>
+<ul>
+<li><strong>配置证据</strong>：<code>tools.js:100-114</code> 给出三环境变量；官方要求 <code>ANTHROPIC_BASE_URL</code> 指向网关，Bearer 网关用 <code>ANTHROPIC_AUTH_TOKEN</code>（§2.1 参考）。</li>
+<li><strong>drill</strong>：①在临时 shell <code>export ANTHROPIC_BASE_URL="$BASE" ANTHROPIC_AUTH_TOKEN=sk-xxxx ANTHROPIC_MODEL="$MODEL"</code>；②<code>command -v claude</code> 必须返回路径；③<code>claude -p "只回复 OK"</code>，保存退出码、请求 ID 与平台日志的 <code>model/upstream_model</code>；④先做不计费的 <code>GET /v1/models</code> 校验连通。</li>
+<li><strong>期望证据</strong>：CLI 版本、配置截图（Key 打码）、请求 ID、平台侧 <code>logs</code> 行（model/费用/状态）。</li>
+<li><strong>本轮实际结果</strong>：<code>claude NOT_FOUND</code>；无真实 Key/网络；<strong>NOT_VERIFIED / BLOCKED</strong>。</li>
+</ul>
+<h3 id="42-cursortc-cu-02">4.2 Cursor（TC-CU-02）</h3>
+<ul>
+<li><strong>配置证据</strong>：<code>tools.js:115-129</code>；OpenAI 兼容三必填项口径（Cline 官方文档）。Cursor 保存时可能调用 <code>/v1/models</code> 校验。</li>
+<li><strong>drill</strong>：①打开 Settings→Models，Override Base URL 填 <code>$BASE/v1</code>；②填测试用低限额 Key 与已上架模型 ID；③点 Verify/Add model，记录是否通过；④发一条短 prompt，保存响应与平台日志。</li>
+<li><strong>期望证据</strong>：Verify 结果截图、模型列表截图、请求 ID 与费用行。</li>
+<li><strong>本轮实际结果</strong>：无 GUI/账号；占位 Key 不能通过在线校验；<strong>NOT_VERIFIED / BLOCKED</strong>。</li>
+</ul>
+<h3 id="43-cherry-studiotc-cs-03">4.3 Cherry Studio（TC-CS-03）</h3>
+<ul>
+<li><strong>配置证据</strong>：<code>tools.js:130-144</code>；官方文档要求「添加 Provider→填 Key/API 地址→获取模型列表→检测」。</li>
+<li><strong>drill</strong>：①设置→模型服务→添加 OpenAI 兼容 Provider；②API 地址先填 <code>$BASE/v1</code>，若 404 再按版本决定是否去掉 <code>/v1</code>；③获取模型列表并添加 <code>$MODEL</code>；④点「检测」并发一条短对话；⑤保存检测输出。</li>
+<li><strong>期望证据</strong>：模型列表截图、检测通过/失败原文、请求 ID。</li>
+<li><strong>本轮实际结果</strong>：无 GUI；<code>/v1</code> 拼接差异未验证；<strong>NOT_VERIFIED / BLOCKED</strong>。</li>
+</ul>
+<h3 id="44-openclawtc-oc-04">4.4 OpenClaw（TC-OC-04）</h3>
+<ul>
+<li><strong>配置证据</strong>：<code>tools.js</code> 的 OpenClaw 模板现同时输出「方式 A · 通用环境变量模板」与「方式 B · 官方 models.providers JSON」（<code>baseUrl: "$BASE/v1"</code> / <code>apiKey: sk-xxxx</code> / <code>api: "openai-completions"</code> / <code>models: [&lt;已上架模型 ID&gt;]</code>，§2.1），两套均标注「通用环境变量模板 / 配置结构以官方版本为准」。<strong>模板层已对齐</strong>，真实 CLI 行为仍以实际版本为准。</li>
+<li><strong>drill</strong>：①记录 <code>openclaw --version</code>；②按官方配置写 <code>models.providers.&lt;id&gt; = { baseUrl: "$BASE/v1", apiKey: "&lt;用户自己的 Key&gt;", api: "openai-completions", models: [...] }</code>；③先只读 <code>GET /v1/models</code>；④发短 prompt，保存请求 ID/响应/平台日志。</li>
+<li><strong>期望证据</strong>：版本号、配置文件（Key 打码）、只读探活输出、调用输出。</li>
+<li><strong>本轮实际结果</strong>：<code>openclaw NOT_FOUND</code>；无账号/环境，无法执行真实 CLI 实测；<strong>NOT_VERIFIED / BLOCKED</strong>。静态契约见 <code>tests/test_e28_openclaw_template.py</code>（仅断言模板源码与语法，不构成可用性结论），<strong>不伪造工具可用性结论</strong>。</li>
+</ul>
+<h3 id="45-clinetc-cl-05">4.5 Cline（TC-CL-05）</h3>
+<ul>
+<li><strong>配置证据</strong>：<code>tools.js:159-173</code>；Cline 官方 OpenAI Compatible 三必填项 + Verify。</li>
+<li><strong>drill</strong>：①VS Code 安装 Cline，Settings→API Provider=OpenAI Compatible；②Base URL <code>$BASE/v1</code>、Key、Model ID；③点 Verify；④发一条短 prompt，记录是否触发 tool use 与是否兼容。</li>
+<li><strong>期望证据</strong>：Verify 截图、响应、平台日志中状态与费用；模型能力不符时如实记录报错原文。</li>
+<li><strong>本轮实际结果</strong>：<code>code NOT_FOUND</code>、无扩展账号；<strong>NOT_VERIFIED / BLOCKED</strong>。</li>
+</ul>
+<h3 id="46-tc-it-06">4.6 沉浸式翻译（TC-IT-06）</h3>
+<ul>
+<li><strong>配置证据</strong>：<code>tools.js:174-188</code>；自定义地址填 <code>$BASE/v1/chat/completions</code>（与多数客户端只填 <code>/v1</code> 不同，参考 <code>bilibili/Index-Translate</code> 指南）。</li>
+<li><strong>drill</strong>：①在测试网页开启扩展，设置→翻译服务→OpenAI→自定义地址；②填低限额专用 Key 与响应快的模型；③先翻译一小段文字，确认成功后再翻译整页；④保存请求 ID 与平台用量行。</li>
+<li><strong>期望证据</strong>：小页面翻译截图、请求数/费用、CORS 或 429 报错原文（如有）。</li>
+<li><strong>本轮实际结果</strong>：扩展/图形会话缺失；CORS、限流与短文本并发未验证；<strong>NOT_VERIFIED / BLOCKED</strong>。</li>
+</ul>
+<h2 id="5-drill">5. 可复现 drill 基线（用户环境执行，本轮未执行）</h2>
+<ol>
+<li><strong>只读连通性（不计费）</strong>：<code>curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/v1/models" -H "Authorization: Bearer &lt;用户自己的 Key&gt;"</code> → 期望 200。</li>
+<li><strong>配置生成（无真实 Key）</strong>：打开工具接入页，选模型、点「生成三格式配置」，确认输出只含 <code>sk-xxxx</code>；不要在该页粘贴真实 Key。</li>
+<li><strong>真实调用（计费，需显式确认）</strong>：仅当用户明确同意并自行填写真实 Key、低限额、短 prompt 时，按 §4 各工具步骤执行；每次调用后在平台日志核对 <code>model/upstream_model/费用/状态</code>。</li>
+<li><strong>失败登记</strong>：任何 401/404/429/模型不存在/能力不支持，都把<strong>原始错误</strong>回填本文件对应记录，禁止改写为「兼容」。</li>
+</ol>
+<h2 id="6">6. 验证记录</h2>
+<pre><code>cd token-proxy-dev/da-hub
+python3 -m pytest -q tests/test_market_codegen.py tests/test_tool_gateway_auth.py --basetemp=/tmp/e12_grow_tools
+→ 22 passed in 2.10s
+</code></pre>
+<p>该结果只证明后端代码样例 API 与工具网关鉴权测试通过，<strong>不等于六款工具真实调用成功</strong>。</p>
+<h2 id="7-t-p8-03-playground">7. T-P8-03 验收记录（Playground 导出 / 双模型对比）</h2>
+<p>实现文件：<code>da-hub/static/index.html</code>（外链模块 + 一次性计费确认闸门 + 模型 A/B + 导出/对比容器）、
+<code>da-hub/static/js/pages/playground-grow.js</code>（纯函数 <code>buildExports</code> / <code>buildDualCompare</code> + DOM 挂载）。</p>
+<pre><code># DOM/JS 断言（沿用 E11 jsdom + mock fetch 模式；脚本在 /tmp，不入仓）
+node --experimental-require-module /tmp/e12_grow_playground/run.mjs
+→ Total: 11   Passed: 11   Failed: 0
+  fetch 调用合计 2：目录 1，计费端点 1（仅显式确认那一次）
+
+cd token-proxy-dev/da-hub
+python3 -m pytest -q tests/test_market_codegen.py tests/test_market_params.py tests/test_router_params.py --basetemp=/tmp/e12_grow_playground
+→ 46 passed in 1.20s
+</code></pre>
+<p>断言覆盖：未新增内联 script/style、新按钮无 onclick、未勾选确认零计费请求、确认后一次请求且立即复位、Python/TypeScript/cURL 三格式仅含 <code>sk-xxxx</code>、导出/对比零 fetch、两模型 mock 并排且 <code>billed=false</code>、勾选后仅生成请求计划、恶意 prompt 不产生 DOM 注入、单模型拒绝、模块无 XHR/sendBeacon/WebSocket。</p>
+<h2 id="8">8. 未决 / 移交项</h2>
+<ol>
+<li>需要一台有 GUI 的机器与六个客户端账号/安装环境，才能把六条 <code>NOT_VERIFIED</code> 升级为实测结论；本轮不伪造。</li>
+<li>OpenClaw 模板口径（E28 TOOLS 已收口）：<code>tools.js</code> 已同时提供通用 env 模板与官方 <code>models.providers</code> JSON，并标注「配置结构以官方版本为准」，模板已对齐；<strong>真实 CLI 实测仍 NOT_VERIFIED / BLOCKED</strong>（<code>openclaw NOT_FOUND</code>、无账号/环境），未伪造工具可用性结论。静态契约：<code>tests/test_e28_openclaw_template.py</code>。</li>
+<li>Cursor 保存校验、沉浸式翻译 CORS/限流、Cline tool use 能力属于客户端行为，需客户端侧实测，平台日志只能提供费用与状态侧证据。</li>
+<li>任何真实调用都必须使用低限额专用 Key 并经用户显式确认；不要在自动化脚本里静默跑计费端点。</li>
+<li><strong>前端移交（该移交项已失效）</strong>：<code>index.html</code> 的 T-P6-05 内联样式/onclick 已由 FE/安全泳道收口，实测严格 CSP 计数为 0（内联 style/script/onclick 均归零），本条遗留移交项不再成立；六款客户端工具的 <code>NOT_VERIFIED / BLOCKED</code> 状态不受影响，仍保持。</li>
+<li><strong>计费确认闸门服务端费用上限（已于 E27 T-P8-03 收口）</strong>：前端一次性勾选不再是无防护点——凡携带 Playground 计费确认标记（<code>X-Da-Playground-Billing: confirm</code>）的 <code>/v1/*</code> 计费请求，预扣额（预估费用×reserve_factor）超过管理端 settings 键 <code>playground_cost_cap_cny</code>（单次请求费用上限，元/CNY）时，网关在预扣/调用上游之前拒绝（402 <code>playground_cost_cap_exceeded</code>）并写审计（<code>playground.cost_cap_exceeded</code>，含上限值、预估费用、脱敏 key 前缀）；上限配置非法时 fail-closed 拒绝 Playground 计费请求并审计告警（403 <code>playground_cost_cap_invalid</code>），普通非 Playground 请求不受影响。默认空 = 关闭，关闭时网关行为与未上线时逐字段一致。实现：<code>da-hub/app/routers/gateway.py</code>（<code>_playground_cost_gate</code>，三个计费入口接线）、<code>da-hub/app/routers/admin.py</code>（settings 写入校验，非法 400）、<code>da-hub/static/js/pages/admin-console.js</code>（标记头）。诚实边界：该上限是<strong>单次请求费用上限</strong>，不是配额/预算体系，也不约束普通 API 调用（那由配额/限流体系负责）；它只约束主动自报 Playground 标记的请求。验收：<code>tests/test_e27_playground_cost_cap.py</code> 16 passed（含默认关闭逐字段等价、超限拒绝+审计、等于上限放行、非法 fail-closed、非 Playground 不受影响、管理端 400）。</li>
+</ol></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
