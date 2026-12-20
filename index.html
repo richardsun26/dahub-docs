@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><strong>DA-Hub 文档站</strong> · 目录</nav>
+<p style="color:var(--muted);margin-top:0">共 20 篇文档。公开产物仅含显式白名单页面；指向被排除页面的链接会作为断链警告提示，发布前需人工复核。</p><div class="cats"><div class="card"><h2>协议与合规</h2><ul><li><a href="data-catalog.html">重要数据目录（T-P10-05 初版）</a></li><li><a href="license-audit/dependency-license-compat.html">周边工具与第三方依赖许可证兼容核查（T-P17-04）</a></li><li><a href="pia-template.html">个人信息保护影响评估（PIA）模板与首次评估记录</a></li></ul></div><div class="card"><h2>API 与运维手册</h2><ul><li><a href="agent-safety-agbom.html">Agent 安全：AgBOM 必填与工具调用审计字段映射（E10 / T-P14-03～05）</a></li><li><a href="error-codes-and-copy-baseline.html">E9 · 统一错误码表与状态文案基线（T-P19-09）</a></li><li><a href="faq/mcp-billing.html">MCP/A2A 按请求计费参考实现与配置（T-P8-04）</a></li><li><a href="faq/otel-broadcast.html">OTel Broadcast 参考实现与配置（T-P18-08）</a></li><li><a href="faq/top20.html">Top20 高频问题知识库（T-P12-03）</a></li><li><a href="grafana_llm_finops.html">T-P9-03 Grafana LLM 监控大盘与 FinOps 下钻（E12 SRE 收口证据）</a></li><li><a href="ha-runbook.html">高可用（HA）部署 Runbook —— DA-Hub / Token 中转站</a></li><li><a href="key-rotation.html">密钥管理与主密钥轮换 Runbook（生产 KMS 真实接入）</a></li><li><a href="market-api.html">模型广场 API —— 六维筛选 / 分页 / 排序（T-P2-01）</a></li><li><a href="model-deprecation-migration-sop.html">模型弃用迁移 SOP（T-P14-06）</a></li><li><a href="sse-loadtest.html">SSE 长连接容量压测计划（依赖 B5 真实上游）</a></li><li><a href="sse-streaming-ops.html">SSE 流式链路运维说明（T-P11-01）</a></li><li><a href="tool-compat-matrix.html">工具兼容矩阵与实测登记（T-P8-02 / E12 GROW）</a></li><li><a href="usage-api.html">用户侧用量 API —— 聚合 / 明细 / 导出（T-P3-01）</a></li><li><a href="%E9%AB%98%E5%8F%AF%E7%94%A8%E9%83%A8%E7%BD%B2%E6%89%8B%E5%86%8C.html">DA-Hub 跨机高可用部署手册（C4）</a></li></ul></div><div class="card"><h2>工程与运维</h2><ul><li><a href="dev-docs-guide.html">DA-Hub 开发文档导航（Diátaxis 四分法）</a></li><li><a href="sla.html">服务等级协议（SLA）口径与赔付阶梯</a></li></ul></div></div>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
