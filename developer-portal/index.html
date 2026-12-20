@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub Token 中转站 · 开发者门户</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; color: #1f2328; line-height: 1.7; }
+  header { background: #0b2545; color: #fff; padding: 24px 32px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; opacity: .8; font-size: 14px; }
+  nav { background: #13315c; padding: 8px 32px; }
+  nav a { color: #d9e2ec; text-decoration: none; margin-right: 20px; font-size: 14px; }
+  nav a:hover { color: #fff; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; margin-top: 40px; font-size: 20px; }
+  pre { background: #0d1117; color: #e6edf3; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+  code { background: #f0f2f5; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; }
+  th { background: #f6f8fa; }
+  .badge { display: inline-block; background: #fff3cd; color: #7a5b00; border: 1px solid #e0c36a; border-radius: 4px; padding: 1px 8px; font-size: 12px; vertical-align: middle; }
+  .note { background: #f6f8fa; border-left: 4px solid #13315c; padding: 10px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DA-Hub Token 中转站 · 开发者门户</h1>
+  <p>OpenAI 兼容 / Anthropic 兼容的大模型 API 中转网关 —— 文档与代码同源</p>
+</header>
+<nav>
+  <a href="index.html">Quick Start</a>
+  <a href="capabilities.html">能力索引</a>
+  <a href="errors.html">错误码</a>
+  <a href="architecture.html">架构说明</a>
+  <a href="../openapi.json">OpenAPI (openapi.json)</a>
+  <a href="../dev-docs-guide.html">文档导航</a>
+</nav>
+<main>
+
+<h2>Quick Start</h2>
+<p>从拿到可用 API Key 到发出第一个补全请求，共四步。</p>
+
+<h3>第 1 步：获取账号与 API Key</h3>
+<p>当前版本由管理员开通账号并签发 API Key（Token），两种方式：</p>
+<ul>
+  <li><strong>Web 控制台</strong>：管理员登录控制台（<code>/static/index.html</code>），在「用户管理」创建用户，在「令牌管理」为用户创建 API Key。</li>
+  <li><strong>Admin API</strong>：<code>POST /api/admin/login</code> 登录取会话，随后 <code>POST /api/admin/users</code> 创建用户、<code>POST /api/admin/tokens</code> 创建 Key。</li>
+</ul>
+<p><span class="badge">待上线</span> 面向终端用户的无管理员参与自助注册页面尚未上线，当前一律由管理员开通。</p>
+<p>完整参数见 <a href="../openapi.json">openapi.json</a> 中 <code>/api/admin/users</code>、<code>/api/admin/tokens</code> 的定义。</p>
+
+<h3>第 2 步：确认 Base URL</h3>
+<p>API 遵循 OpenAI 兼容路径（<code>/v1/chat/completions</code>、<code>/v1/messages</code> 等）。</p>
+<pre><code># 生产环境（正式域名待上线，上线后替换为实际地址）
+# https://&lt;正式域名待上线&gt;/v1
+
+# 本地 / 内网联调
+http://localhost:8000/v1</code></pre>
+
+<h3>第 3 步：查询可用 Model ID</h3>
+<pre><code>curl -s http://localhost:8000/v1/models \
+  -H "Authorization: Bearer sk-你的APIKey"</code></pre>
+<p>返回当前 Token 可用的模型清单（模型由管理员在后台配置渠道后生效）。也可在控制台「模型管理」页查看。</p>
+
+<h3>第 4 步：发出第一个请求</h3>
+<p>OpenAI 兼容（Chat Completions）：</p>
+<pre><code>curl -s http://localhost:8000/v1/chat/completions \
+  -H "Authorization: Bearer sk-你的APIKey" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "上一步查到的 Model ID",
+    "messages": [{"role": "user", "content": "你好，介绍一下你自己"}]
+  }'</code></pre>
+<p>Anthropic 兼容（Messages，使用 <code>x-api-key</code> 头）：</p>
+<pre><code>curl -s http://localhost:8000/v1/messages \
+  -H "x-api-key: sk-你的APIKey" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "上一步查到的 Model ID",
+    "max_tokens": 256,
+    "messages": [{"role": "user", "content": "你好"}]
+  }'</code></pre>
+<div class="note">
+  鉴权兼容两种头：<code>Authorization: Bearer &lt;key&gt;</code> 与 <code>x-api-key: &lt;key&gt;</code>。
+  流式响应加 <code>"stream": true</code>（SSE），压测参考 <a href="../sse-loadtest.html">sse-loadtest.md</a>。
+</div>
+
+<h2>配额与计费</h2>
+<ul>
+  <li>Key 支持额度、有效期、IP 白名单、模型白名单（按 Key 与订阅套餐两级约束）。</li>
+  <li>余额不足返回 <code>402</code>；限流返回 <code>429</code>，见 <a href="errors.html">错误码表</a>。</li>
+  <li>充值与账单：<code>POST /api/recharge</code> 发起充值，控制台查看用量；密钥轮换流程见 <a href="../key-rotation.html">key-rotation.md</a>。</li>
+</ul>
+
+<h2>更多文档</h2>
+<ul>
+  <li><a href="architecture.html">架构说明</a> —— 模块组成与请求链路</li>
+  <li><a href="../高可用部署手册.html">高可用部署手册</a> / <a href="../ha-runbook.html">ha-runbook</a> —— 部署与运维</li>
+  <li><a href="../20-Token中转站API服务协议.html">API 服务协议</a> / <a href="../21-Token中转站API服务协议（后付费版）.html">后付费版协议</a></li>
+  <li><a href="../commercial-compliance-checklist.html">合规检查清单</a></li>
+</ul>
+<p><span class="badge">待上线</span> 公网正式站点域名、面向开发者的密钥自助管理后台、SDK 与示例仓库尚未上线；本文档中的接口路径与请求/响应结构均与当前代码实现一致。</p>
+
+</main>
+</body>
+</html>
