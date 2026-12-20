@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="t-p9-03-grafana-llm-finops-e12-sre">T-P9-03 Grafana LLM 监控大盘与 FinOps 下钻（E12 SRE 收口证据）</h1>
+<blockquote>
+<p>状态：<strong>部分完成（未转“完成”）</strong>。脚本、生成物、PromQL 对表、成本口径均已齐备并通过自动化校验；
+但当前环境<strong>没有真实 Grafana 渲染/截图条件</strong>，无法证明面板在 Grafana 中加载、无报错、视觉可用。
+按任务约束「证据齐备才转完成」，本批次如实保留部分完成，待运维在 docker 环境导入并截图后由主 Agent 收口。</p>
+</blockquote>
+<h2 id="1">1. 交付物与复现命令</h2>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/grafana_dashboards.py</code></td>
+<td>标准库脚本，生成两张大盘 JSON 并做 PromQL↔<code>app/metrics.py</code> 对表</td>
+</tr>
+<tr>
+<td><code>docs/grafana_dashboards/da-hub-llm.json</code></td>
+<td>LLM 监控盘（24 面板，含影子/灰度决策视图）</td>
+</tr>
+<tr>
+<td><code>docs/grafana_dashboards/da-hub-finops.json</code></td>
+<td>FinOps 成本下钻盘（17 面板）</td>
+</tr>
+<tr>
+<td><code>docs/grafana_dashboards/render_environment_check.md</code></td>
+<td>E14 渲染环境阻塞证据：无 Docker/Grafana/无头浏览器，未生成截图</td>
+</tr>
+<tr>
+<td><code>da-hub/tests/test_grafana_dashboards.py</code></td>
+<td>生成一致性、指标对表、成本口径与 JSON 结构测试</td>
+</tr>
+<tr>
+<td><code>da-hub/tests/test_e14_grafana_render.py</code></td>
+<td>E14 复检：CLI <code>--check</code> 可复现、逐字节一致、指标缺失 fail-closed</td>
+</tr>
+</tbody>
+</table>
+<p>在 <code>token-proxy-dev/</code> 根目录执行：</p>
+<pre><code class="language-bash">python tools/grafana_dashboards.py                       # 生成（确定性输出，可重复）
+python tools/grafana_dashboards.py --check               # CI 校验：磁盘 JSON 与脚本一致 + PromQL 对表
+cd da-hub &amp;&amp; python -m pytest --basetemp=/tmp/e14_grafana_render tests/test_grafana_dashboards.py tests/test_e14_grafana_render.py -q
+</code></pre>
+<p>部署到 Grafana（<strong>本仓库未执行</strong>）：确认 <code>da-hub/deploy/monitor/grafana/provisioning/datasources/datasource.yml</code>
+中的 uid 为 <code>da-hub-prom</code>，由运维把上述两个 JSON 复制到 provisioned dashboards 目录并 reload；
+可用 <code>--datasource-uid</code> 重新生成以适配其他 uid。不要在浏览器手工改面板，改脚本后重新生成。</p>
+<h2 id="2-promql-appmetricspy">2. PromQL 与 <code>app/metrics.py</code> 逐一对表</h2>
+<p>校验方式：脚本用 AST 读取 <code>da-hub/app/metrics.py</code> 中 <code>_Counter/_Histogram/_Gauge</code> 的真实名称与标签，
+再扫描每张大盘每个 <code>targets[].expr</code> 与 <code>templating.list[].query</code>，逐个核对指标名与选择器标签；
+未知指标或未知标签直接返回非零退出码。下表列出本批次实际引用的全部指标：</p>
+<table>
+<thead>
+<tr>
+<th>metrics.py 定义（标签）</th>
+<th>大盘用途</th>
+<th>代表 PromQL</th>
+<th>口径说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ai_llm_requests_total(model, consumer, project, channel, status)</code></td>
+<td>LLM QPS、按模型/渠道/消费者下钻、请求明细表、影子占比分母</td>
+<td><code>sum(rate(ai_llm_requests_total{model=~"$model",instance=~"$instance"}[$__rate_interval])) by (model)</code></td>
+<td><strong>E26 起含 status 标签</strong>（固定值域 success/error，低基数白名单保护）；本盘查询按 model/channel 聚合、跨 status 汇总仍成立，错误率面板仍用网关 HTTP 5xx 代理口径（未改接 LLM status 维度），不伪造 LLM 状态码</td>
+</tr>
+<tr>
+<td><code>ai_llm_tokens_total(model, consumer, project, channel, type)</code></td>
+<td>五类 token 速率、缓存命中率、Token 明细、成本公式</td>
+<td><code>sum(rate(ai_llm_tokens_total{type="cache_read",...}[$__rate_interval]))</code></td>
+<td><code>type</code> 值域 <code>prompt/completion/cache_read/cache_write/reasoning</code></td>
+</tr>
+<tr>
+<td><code>ai_llm_ttft_seconds</code> histogram（同上四标签）</td>
+<td>TTFT P50/P95/P99、按模型 Top10</td>
+<td><code>histogram_quantile(0.95, sum(rate(ai_llm_ttft_seconds_bucket[...][5m])) by (le))</code></td>
+<td>桶定义见 <code>TTFT_BUCKETS</code>；<code>le</code> 由 Prometheus 注入</td>
+</tr>
+<tr>
+<td><code>ai_llm_tpot_seconds</code> histogram（同上四标签）</td>
+<td>TPOT P95</td>
+<td><code>histogram_quantile(0.95, sum(rate(ai_llm_tpot_seconds_bucket[...][5m])) by (le))</code></td>
+<td>TPOT 为每输出 token 延迟</td>
+</tr>
+<tr>
+<td><code>ai_llm_fallback_total(model, channel, reason)</code></td>
+<td>Fallback 速率、按原因堆叠</td>
+<td><code>sum(rate(ai_llm_fallback_total{...}[$__rate_interval])) by (reason)</code></td>
+<td>记录的是降级切换事件，不是失败请求数</td>
+</tr>
+<tr>
+<td><code>ai_llm_mcp_tool_calls_total(tool, status)</code></td>
+<td>MCP 工具调用按状态</td>
+<td><code>sum(rate(ai_llm_mcp_tool_calls_total{instance=~"$instance"}[$__rate_interval])) by (status)</code></td>
+<td><code>status</code> 值域 success/error/timeout</td>
+</tr>
+<tr>
+<td><code>ai_llm_model_mismatch_total(model, actual_model, channel)</code></td>
+<td>模型指纹不一致速率</td>
+<td><code>sum(rate(ai_llm_model_mismatch_total{...}[$__rate_interval]))</code></td>
+<td>请求模型串 ≠ 上游返回 model 的告警计数</td>
+</tr>
+<tr>
+<td><code>ai_llm_release_decisions_total(model, stage, mode)</code></td>
+<td>影子/灰度决策按 stage×mode、影子命中占比</td>
+<td><code>sum(rate(ai_llm_release_decisions_total{stage=~"$stage"}[$__rate_interval])) by (stage, mode)</code></td>
+<td><strong>T-P11-05 新增</strong>：计的是路由决策，不是上游镜像调用；影子阶段不发真实请求</td>
+</tr>
+<tr>
+<td><code>da_hub_http_requests_total(method, group, status_class)</code></td>
+<td>HTTP 5xx 代理错误率</td>
+<td><code>sum(rate(da_hub_http_requests_total{group="gateway",status_class="5xx"}[$__rate_interval])) / clamp_min(...)</code></td>
+<td><code>group=gateway</code> 指 <code>/v1/*</code> 路由分组</td>
+</tr>
+<tr>
+<td><code>da_hub_cost_usd_total()</code></td>
+<td>已结算成本（USD）</td>
+<td><code>sum(increase(da_hub_cost_usd_total[$__rate_interval]))</code></td>
+<td>来自 <code>add_cost()</code> 的真实结算金额；与 CNY 估算不同口径</td>
+</tr>
+<tr>
+<td><code>da_hub_build_info()</code>（render 额外行）</td>
+<td><code>instance</code> 模板变量</td>
+<td><code>label_values(da_hub_build_info, instance)</code></td>
+<td><code>instance</code> 由 Prometheus 抓取注入，不是应用标签</td>
+</tr>
+</tbody>
+</table>
+<p><code>_llm_labels()</code> 对 model/consumer/project/channel 做了低基数白名单保护，超限折叠为 <code>other</code>；
+因此<strong>下钻到 <code>other</code> 时不能当作单一消费者/项目解读</strong>，这是有意的基数保护，不是数据缺失。</p>
+<h2 id="3">3. 成本归因口径</h2>
+<p>估算速率（元/小时）= Σ(五类 token 速率 × 对应单价变量) / 1,000,000 × 3600：</p>
+<table>
+<thead>
+<tr>
+<th>token 类型</th>
+<th>单价变量（默认值，元/1M）</th>
+<th>分类依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompt</code></td>
+<td><code>price_input_per_1m</code>=10</td>
+<td>输入 token</td>
+</tr>
+<tr>
+<td><code>completion</code></td>
+<td><code>price_output_per_1m</code>=30</td>
+<td>输出 token</td>
+</tr>
+<tr>
+<td><code>reasoning</code></td>
+<td><code>price_output_per_1m</code>=30</td>
+<td>推理 token 计入输出价（同 <code>app/pricing.py</code>）</td>
+</tr>
+<tr>
+<td><code>cache_write</code></td>
+<td><code>price_cache_write_per_1m</code>=12.5</td>
+<td>缓存写</td>
+</tr>
+<tr>
+<td><code>cache_read</code></td>
+<td><code>price_cache_read_per_1m</code>=1</td>
+<td>缓存读</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>默认单价是<strong>跨模型静态近似示例值，不代表任何真实渠道账单价</strong>；按模型逐一定价需接账单适配器，
+  属于账单泳道范围，本盘不声称实时或实付。真实成本以账单中心 / <code>da_hub_cost_usd_total</code>（USD）为准。</li>
+<li>估算盘为 CNY，结算指标为 USD，<strong>只并列观察、不相减</strong>；对账走 <code>deploy/reconcile.sh</code> + 账单中心。</li>
+<li>缓存节省 = <code>cache_read</code> tokens × (输入单价 − 缓存读单价)；仅当渠道确实按读价结算时成立，
+  否则该节省虚高，需人工校正。</li>
+<li>下钻维度：模板变量 <code>model → consumer → project → channel</code> 逐级收窄，配合
+  <code>topk(50, ...)</code> 明细表；<code>promql by (...)</code> 与变量过滤器同源，避免“按当前画像过滤却得出历史归因”的误判。</li>
+</ul>
+<h2 id="4-github">4. 参考项目与借鉴点（GitHub / 官方优先）</h2>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>借鉴</th>
+<th>本批次裁剪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://grafana.com/docs/grafana/v13.3/visualizations/dashboards/build-dashboards/best-practices">Grafana dashboard best practices</a></td>
+<td>RED 方法、大盘回答明确问题、模板变量与层级下钻、版本化 JSON、面板 description、独立实例试用后上生产</td>
+<td>保留 RED 与下钻、描述、版本化生成；不自动写生产 provisioning，不在浏览器编辑</td>
+</tr>
+<tr>
+<td><a href="https://github.com/weaveworks/grafanalib">weaveworks/grafanalib</a></td>
+<td>用脚本生成大盘，风格一致、可进版本控制</td>
+<td>不引入第三方依赖，标准库直接产出 schema JSON；离线可复现</td>
+</tr>
+<tr>
+<td><a href="https://prometheus.io/docs/prometheus/latest/querying/functions/#histogram_quantile">Prometheus histogram_quantile</a></td>
+<td>直方图分位数必须用 <code>_bucket</code> + <code>by (le)</code></td>
+<td><code>ai_llm_ttft_seconds</code> / <code>ai_llm_tpot_seconds</code> 均按此口径</td>
+</tr>
+</tbody>
+</table>
+<p>与既有 <code>da-hub/deploy/monitor/gen_llm_dashboards.py</code> 的关系：沿用其 <code>schemaVersion=39</code>、<code>da-hub-prom</code>
+datasource 与 row 分组约定，但本脚本是独立、可校验的新实现，<strong>未覆盖也不修改历史大盘生成器/生成物</strong>。</p>
+<h2 id="5">5. 诚实边界 / 未决项</h2>
+<ol>
+<li>未在真实 Grafana 渲染：JSON 结构、面板数量、PromQL 对表均由脚本与 pytest 验证；面板视觉效果、
+   datasource 加载、告警联动仍待 docker 环境导入后人工截图验收，<strong>任务状态保持部分完成</strong>。</li>
+<li><code>ai_llm_release_decisions_total</code> <strong>已在网关热路径接线</strong>（E13 收口复核）：
+   <code>gateway._apply_shadow_release</code>（app/routers/gateway.py）在 E13 影子开关开启时调用
+   <code>routing.shadow_release_apply</code>，stage 非 off 时由 routing.py 打点
+   （app/routing.py:1747-1763）。因此默认（stage=off / E13 总闸或影子子闸关闭 /
+   kill switch 触发 / stage=rollback）无样本是<strong>正确语义</strong>，不代表指标断线；
+   只有显式启用影子/灰度发布计划后才会产生序列，仍不发起真实镜像上游调用。</li>
+<li>E26 已为 <code>ai_llm_requests_total</code> 补 <code>status</code> 标签（固定值域 success/error，
+   由 gateway <code>_finalize</code> 按真实成败传入）。向后兼容：旧查询按
+   (model, consumer, project, channel) 聚合仍成立；需要区分成败的查询/告警
+   必须显式加 status 维度（如 <code>ai_llm_requests_total{status="error"}</code>）。</li>
+</ol>
+<h2 id="6-e14-2026-12-10-1643-cst">6. E14 复检结论（2026-12-10 16:43 CST）</h2>
+<p>按 E14 收口要求再次核对真实渲染条件，结果仍是<strong>部分完成</strong>：</p>
+<ul>
+<li>生成器门禁通过：<code>python3 tools/grafana_dashboards.py --check</code> 返回 0，
+  输出 <code>PROMQL 对表通过</code>，两张已提交 JSON 均为 <code>[OK]</code>。</li>
+<li>Docker 不可用：<code>docker</code> 命令不存在，无 Docker Desktop、无 <code>/var/run/docker.sock</code>、
+  无 <code>podman/nerdctl/colima/finch</code> 替代运行时；无法运行 <code>grafana/grafana</code>。</li>
+<li>Grafana 不可用：无 <code>grafana-server</code>/<code>grafana-cli</code>，3000 端口无监听，
+  <code>http://127.0.0.1:3000/api/health</code> 返回 <code>http_code=000</code>；无 Chrome/Chromium 无头截图条件。</li>
+<li>因此未实现 render drill，也未生成任何截图或宣称导入成功。完整命令与原始输出见
+  <code>docs/grafana_dashboards/render_environment_check.md</code>。</li>
+<li>后续只有在具备 docker 环境、独立 Grafana 实例、真实导入与截图证据后，才可将 T-P9-03 转为完成。</li>
+</ul>
+<h2 id="7-e18-e20-2026-12-11">7. E18 / E20 复检（2026-12-11，状态仍为部分完成）</h2>
+<p>E14 复检后追加两轮渲染条件收口，均未产生真实截图，T-P9-03 维持部分完成：</p>
+<ul>
+<li><strong>E18（环境改造复测，用户授权，仍受阻）</strong>：按用户授权尝试本机真实渲染，三条路径均被硬约束阻断——① <code>brew install grafana</code> 卡 11 分钟无落盘，bottle 源 USTC 镜像 HTTP 403；② Grafana 官方 macOS 包仅有历史 darwin-amd64，完整 169MB 在沙箱 180s 仅下 8.3MB（~48KB/s）后超时、gzip 校验失败；③ playwright chromium 下载 3 分钟缓存始终 4KB。<strong>三路径渲染仍受阻，未生成任何截图</strong>，未改 T-P9-03 状态，临时下载残留已清理；原始证据见 <code>docs/grafana_dashboards/render_environment_check.md</code> §5（E14 §1–§4 历史保留）。</li>
+<li><strong>E20（可移植渲染包 + 截图脚本，已准备但未实跑）</strong>：已备 <code>tools/grafana_render/</code> 可移植隔离包（compose：Grafana <code>127.0.0.1:13000</code> / Prometheus <code>13090</code>，仅 loopback；口令从 <code>GF_ADMIN_PASSWORD</code> 读；datasource uid=<code>da-hub-prom</code>；两张大盘 JSON 与权威版逐字节一致）与 <code>tools/grafana_render_screenshot.py</code>（playwright 无头 Chromium，7 项校验 + <code>render_evidence.json</code>，<code>--check-only</code> 供 CI）。本沙箱<strong>未启动 Docker、未导入 Grafana、未生成真实截图</strong>，仅完成脚本 <code>py_compile</code> / <code>--help</code> 与契约复核。</li>
+<li><strong>状态</strong>：T-P9-03 仍为<strong>部分完成</strong>（未转完成）。转完成条件：在有 Docker + 浏览器的环境按 <code>tools/grafana_render/README.md</code> 起栈并跑截图脚本，拿到 <code>render_evidence.json</code> 全部 pass 且 PNG 非空白；在此之前不伪造截图、不宣称渲染成功。</li>
+</ul>
+<hr />
+<p>生成时间口径：2026-12-10；生成物不含时间戳，重复生成逐字节一致（可用 <code>--check</code> 验证）。</p></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
