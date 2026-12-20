@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="sse-t-p11-01">SSE 流式链路运维说明（T-P11-01）</h1>
+<blockquote>
+<p>对应整改方案 §14.20 / 04A T-P11-01「SSE 无缓冲/心跳/断连取消」。
+代码位置：<code>da-hub/app/relay.py</code>（<code>relay_stream_lines</code> / <code>_sse_heartbeat_wrap</code> /
+<code>sse_heartbeat_interval</code>）；网关消费点：<code>da-hub/app/routers/gateway.py</code>
+<code>/v1/chat/completions</code> 与 <code>/v1/messages</code> 的 StreamingResponse（本批次未改动）。</p>
+</blockquote>
+<h2 id="1">1. 链路与无缓冲保证</h2>
+<pre><code>客户端 ── nginx(proxy_buffering off) ── gateway(StreamingResponse 逐chunk) ── relay(httpx stream 逐行) ── 上游
+</code></pre>
+<ul>
+<li>relay 层按 <code>aiter_lines()</code> 逐行透传，无跨 chunk 聚合；Anthropic/Gemini 互转路径按事件转换后立即产出。</li>
+<li>gateway 响应头已带 <code>Cache-Control: no-cache</code> 与 <code>X-Accel-Buffering: no</code>（即使反代不关缓冲也逐请求生效）。</li>
+<li>deploy 层：<code>deploy/nginx-proxy.inc</code> 与 <code>deploy/nginx-da-hub.conf</code> 的 <code>/v1/</code> 均 <code>proxy_buffering off</code>（双保险）。</li>
+</ul>
+<h2 id="2">2. 空闲心跳</h2>
+<ul>
+<li>上游超过 <code>DA_SSE_HEARTBEAT_SECONDS</code>（默认 <strong>15</strong> 秒，配置 <code>&lt;=0</code> 关闭）没有新 chunk 时，
+  relay 向客户端插入 SSE 注释行 <code>: ping\n\n</code>。注释行对 EventSource / OpenAI SDK / httpx-sse
+  不可见，不产生事件，不影响计费与审核。</li>
+<li>心跳必须显著小于 nginx <code>proxy_read_timeout</code>（deploy 默认 300s）与 LB 空闲超时；
+  长思考模型（reasoning）上游静默期靠它维持连接。</li>
+</ul>
+<h2 id="3">3. 断连行为</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户端断连</td>
+<td>Starlette 取消流任务 → relay 包装层取消上游 <code>__anext__</code> → httpx <code>async with stream</code> 退出，<strong>上游连接真正关闭</strong>（不后台继续读），停止产生上游费用消耗</td>
+</tr>
+<tr>
+<td>上游断连/HTTP&gt;=4xx</td>
+<td>异常经 relay 传播到 gateway → 已推流一半则发 <code>data: {"error": ...}</code> + <code>[DONE]</code>；未提交则按 retry 策略换通道重试</td>
+</tr>
+<tr>
+<td>心跳超时</td>
+<td>不取消上游请求，仅插入注释行继续等</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4">4. 参数与验证</h2>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DA_SSE_HEARTBEAT_SECONDS</code></td>
+<td>15</td>
+<td>空闲心跳间隔（秒），&lt;=0 关闭</td>
+</tr>
+<tr>
+<td><code>DA_MOCK_STREAM_CHUNK_DELAY_MS</code></td>
+<td>0</td>
+<td><strong>mock-only</strong> 演练速率钩子（E27）：mock 通道流式 chunk 间延迟 ms。默认 0 = 既有行为完全不变；真实上游链路不受影响。使用见 <code>docs/sse-loadtest.md</code> §5</td>
+</tr>
+</tbody>
+</table>
+<p>测试：<code>da-hub/tests/test_sse_stream.py</code>（逐块透传时序 / 心跳注入 / 客户端断连→上游连接关闭 /
+上游中断→error 事件 / 环境变量配置 / 网关 E2E 流式回归）；
+<code>da-hub/tests/test_e27_sse_mock_sim.py</code>（E27 mock-sim 基线演练冒烟回归，
+≤5 连接、专用端口 18599、~4s）。</p>
+<h2 id="5">5. 诚实边界</h2>
+<ul>
+<li>断连取消在 mock/monkeypatch 环境验证到「取消信号发出 + 上游连接关闭断言」；
+  真实网络断连的端到端（TCP RST 传播、上游计费实际停止）留待压测批次 T-P15 故障注入演练。</li>
+<li><code>/v1/messages</code>（Anthropic 原生入口）链路中 <code>: ping</code> 注释行会被 OpenAI→Anthropic
+  事件转换器过滤（Anthropic 客户端看不到 ping）；该入口上游静默期保护依赖 nginx
+  <code>proxy_read_timeout</code>，如需原生 ping 事件需 gateway 层改造（另行评估）。</li>
+</ul></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
