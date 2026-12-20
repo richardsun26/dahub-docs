@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · 工程与内部记录</nav>
+<article class="doc"><h1 id="da-hub-diataxis">DA-Hub 开发文档导航（Diátaxis 四分法）</h1>
+<blockquote>
+<p>目的：按 Mintlify 官方采用的 <strong>Diátaxis 四分法</strong>（教程 / 操作指南 / 参考 / 解释）为现有 <code>docs/</code> 建立「以用户旅程为中心」的导航索引，而不是按功能模块平铺。每条只列<strong>真实存在</strong>的文档，并标出中英版本现状。核对时点：HEAD b078377，2026-12-14。</p>
+<p>方法来源：<code>docs/04_友商对标与全面优化升级整改方案.md</code> §29.2 建议#11（Mintlify 官方 <code>https://mintlify.com/docs/zh/guides/content-types</code>、<code>https://mintlify.com/docs/zh/guides/navigation</code>：教程=学习导向 / 操作指南=任务导向 / 参考=信息导向 / 解释=理解导向；「以旅程为中心的导航优于以功能为中心」）。</p>
+</blockquote>
+<h2 id="_1">一、四类内容分别解决什么问题</h2>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>导向</th>
+<th>用户旅程中的问题</th>
+<th>本仓库对应入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>教程 Tutorial</td>
+<td>学习导向</td>
+<td>「我第一次来，带我跑通一遍」</td>
+<td><a href="developer-portal/index.html"">Quick Start</a> 四步接入</td>
+</tr>
+<tr>
+<td>操作指南 How-to</td>
+<td>任务导向</td>
+<td>「我要完成某个具体任务」</td>
+<td>密钥轮换 / 用量导出 / 模型迁移 / SSE 压测 / 部署</td>
+</tr>
+<tr>
+<td>参考 Reference</td>
+<td>信息导向</td>
+<td>「查某个参数、字段、错误码的准确值」</td>
+<td>OpenAPI / <a href="developer-portal/capabilities.html"">平台能力索引</a> / 模型广场 API / 用量 API / 错误码 / 数据目录</td>
+</tr>
+<tr>
+<td>解释 Explanation</td>
+<td>理解导向</td>
+<td>「为什么是这样设计、口径如何界定」</td>
+<td>架构说明 / 计费口径 / 隐私声明审计 / 边界说明</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_2">二、以旅程为中心的导航索引</h2>
+<h3 id="a">旅程 A：新开发者首次接入（学习 → 调用成功）</h3>
+<ol>
+<li><strong>教程</strong>：<a href="developer-portal/index.html"">开发者门户 Quick Start</a> —— 建 Key → 定 Base URL（<code>location.origin + /v1</code>）→ 查 Model ID → 发首个请求（OpenAI <code>/v1/chat/completions</code> 与 Anthropic <code>/v1/messages</code> 两种示例）。</li>
+<li><strong>参考</strong>：<a href="developer-portal/capabilities.html"">平台能力索引</a> 总览 E31–E33 新端点与默认关闭边界；<a href="openapi.json"">OpenAPI 规范</a> 查请求/响应结构；<a href="market-api.html"">模型广场 API</a> 的「生成代码」接口 <code>POST /api/market/code-sample</code> 获取可复制片段。</li>
+<li><strong>排障</strong>：出错时看 <a href="developer-portal/errors.html"">错误码表</a> 与 <a href="error-codes-and-copy-baseline.html"">错误码与文案基线</a>（含「动作链接」列）。</li>
+</ol>
+<h3 id="b">旅程 B：接入后日常使用与自助（任务导向）</h3>
+<ul>
+<li>轮换/吊销 Key：<a href="key-rotation.html"">密钥轮换</a> + 用户中心 <code>#/keys</code>（<code>GET/POST /api/me/tokens</code>）。</li>
+<li>查用量与导出：<a href="usage-api.html"">用量 API</a>（<code>GET /api/me/usage?format=csv</code>）+ 用户中心 <code>#/usage</code>。</li>
+<li>核对账单/发票：<a href="usage-api.html"">用量 API §账单分组</a>（<code>GET /api/me/bills</code>、<code>/invoices</code>）+ <a href="invoice-tax-compliance.html"">发票与税务合规</a>。</li>
+<li>模型下线迁移：<a href="model-deprecation-migration-sop.html"">模型下线迁移 SOP</a>。</li>
+<li>工具接入：<a href="tool-compat-matrix.html"">工具兼容矩阵</a> + 生成代码接口。</li>
+</ul>
+<h3 id="c">旅程 C：运维与可靠性（任务导向）</h3>
+<ul>
+<li>部署与故障处置：<a href="%E9%AB%98%E5%8F%AF%E7%94%A8%E9%83%A8%E7%BD%B2%E6%89%8B%E5%86%8C.html"">高可用部署手册</a> / <a href="ha-runbook.html"">HA Runbook</a>。</li>
+<li>SSE 流式压测与运维：<a href="sse-loadtest.html"">SSE 压测</a> / <a href="sse-streaming-ops.html"">SSE 流式运维</a>。</li>
+<li>指标与看板：<a href="grafana_llm_finops.html"">FinOps 可观测看板</a>；可用性口径见 <a href="sla.html"">SLA</a>。</li>
+</ul>
+<h3 id="d">旅程 D：理解设计取舍与合规边界（理解导向）</h3>
+<ul>
+<li>请求链路与模块：<a href="developer-portal/architecture.html"">架构说明</a>。</li>
+<li>计费口径（为何这样算）：<a href="market-api.html"">模型广场 API §价格同源/计费口径公示</a> + <a href="usage-api.html"">用量 API §计费口径三点补充、近实时 vs 结算</a>。</li>
+<li>数据与内容处理边界：<a href="privacy-claim-audit.html"">隐私声明审计</a> + <a href="data-catalog.html"">数据目录</a>。</li>
+<li>Agent 安全边界：<a href="agent-safety-agbom.html"">Agent 安全 AG-BOM</a>。</li>
+<li>商业合规：<a href="commercial-compliance-checklist.html"">商业合规检查清单</a> + <a href="20-Token%E4%B8%AD%E8%BD%AC%E7%AB%99API%E6%9C%8D%E5%8A%A1%E5%8D%8F%E8%AE%AE.html"">服务协议</a> / <a href="21-Token%E4%B8%AD%E8%BD%AC%E7%AB%99API%E6%9C%8D%E5%8A%A1%E5%8D%8F%E8%AE%AE%EF%BC%88%E5%90%8E%E4%BB%98%E8%B4%B9%E7%89%88%EF%BC%89.html"">后付费版协议</a>（后付费版为条款文本；代码尚无后付费计费形态，见 <code>usage-api.md</code> §计费口径三点补充②）。</li>
+</ul>
+<blockquote>
+<p>机器可读索引见 <a href="llms.txt"">llms.txt</a>；该索引同样列出上述真实路径与一句话说明，供 AI 爬虫 / 编码 agent 使用。</p>
+</blockquote>
+<h2 id="_3">三、中英版本现状（诚实标注，不虚构）</h2>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>zh-CN</th>
+<th>en</th>
+<th>状态说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>developer-portal/index.html</code></td>
+<td>✅ 现有</td>
+<td>❌ 无</td>
+<td><code>&lt;html lang="zh-CN"&gt;</code>；英文版本<strong>规划中</strong></td>
+</tr>
+<tr>
+<td><code>developer-portal/errors.html</code></td>
+<td>✅ 现有</td>
+<td>❌ 无</td>
+<td>同上</td>
+</tr>
+<tr>
+<td><code>developer-portal/architecture.html</code></td>
+<td>✅ 现有</td>
+<td>❌ 无</td>
+<td>同上</td>
+</tr>
+<tr>
+<td><code>developer-portal/capabilities.html</code></td>
+<td>✅ 现有</td>
+<td>❌ 无</td>
+<td>E34 新增，中文；英文版本规划中</td>
+</tr>
+<tr>
+<td><code>docs/llms.txt</code>、<code>docs/dev-docs-guide.md</code></td>
+<td>✅ 现有</td>
+<td>❌ 无</td>
+<td>本批次新增，中文；en 规划中</td>
+</tr>
+<tr>
+<td><code>docs/*.md</code>（API / 运维 / 合规）</td>
+<td>✅ 现有</td>
+<td>❌ 无</td>
+<td>均为中文，无对应 en 文件</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>结论</strong>：当前<strong>不存在任何英文版开发文档</strong>，不要对外宣称「已提供中英双语文档」。英文版本为<strong>规划中</strong>。</li>
+<li>前端另有 UI 层三语文案基线（<code>error-codes-and-copy-baseline.md</code> §5 的 zh-Hans/zh-Hant/en 状态提示键），但那是<strong>界面提示文案</strong>，不等于英文版文档，不可混为一谈。</li>
+</ul>
+<h2 id="_4">四、证据</h2>
+<table>
+<thead>
+<tr>
+<th>结论</th>
+<th>证据 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Diátaxis 四分法与「旅程中心导航」来源</td>
+<td><code>docs/04_友商对标与全面优化升级整改方案.md:936</code>（建议#11 行，含 Mintlify 官方 URL）</td>
+</tr>
+<tr>
+<td>开发者门户四页为 zh-CN</td>
+<td><code>docs/developer-portal/index.html:2</code>、<code>docs/developer-portal/errors.html:2</code>、<code>docs/developer-portal/architecture.html:2</code>、<code>docs/developer-portal/capabilities.html:2</code>（均 <code>lang="zh-CN"</code>）</td>
+</tr>
+<tr>
+<td>Quick Start 四步接入内容</td>
+<td><code>docs/developer-portal/index.html:40-87</code></td>
+</tr>
+<tr>
+<td>生成代码接口真实存在</td>
+<td><code>docs/market-api.md:220</code>（<code>POST /api/market/code-sample</code>）；<code>da-hub/app/routers/market.py</code> 路由注册</td>
+</tr>
+<tr>
+<td>用量/账单/发票端点真实存在</td>
+<td><code>da-hub/app/routers/usage.py:227</code>（<code>/usage</code>）、<code>:523</code>（<code>/bills</code>）、<code>:906</code>（<code>/invoices</code>）</td>
+</tr>
+<tr>
+<td>密钥自助端点真实存在</td>
+<td><code>da-hub/app/routers/auth.py:850,858,928,946</code>（<code>/api/me/tokens*</code>）</td>
+</tr>
+<tr>
+<td>用户中心 hash 路由真实存在</td>
+<td><code>da-hub/static/user.html:54-67</code>、<code>da-hub/static/js/pages/app.js:9</code></td>
+</tr>
+<tr>
+<td>状态提示三语文案基线（≠文档 en 版）</td>
+<td><code>docs/error-codes-and-copy-baseline.md:206-235</code>（§5）</td>
+</tr>
+<tr>
+<td>本索引所列文档路径均经 existence 校验</td>
+<td>核对时点 2026-12-14，<code>docs/</code> 目录下逐文件校验存在</td>
+</tr>
+</tbody>
+</table></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
