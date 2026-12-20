@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · 协议与合规</nav>
+<article class="doc"><h1 id="t-p10-05">重要数据目录（T-P10-05 初版）</h1>
+<blockquote>
+<p>依据：整改方案 §14 第 10/15 条（日志留存分级、重要数据与业务清单）、§4 合规运营模块「重要数据目录」条目；
+验收锚点：<code>docs/04A_友商对标与全面优化升级整改方案_任务拆分与状态追踪.md</code> T-P10-05（交付物 <code>docs/*</code>，验收=目录更新机制 + 定期影响评估）。
+关联：<code>docs/pia-template.md</code>（PIA 模板与首次评估记录）、<code>docs/合规技术就绪证据.md</code>、<code>da-hub/COMPLIANCE_OPS.md</code> §8、T-P10-01 日志留存分级。
+版本：v1.1（2026-12-10，E5 增补 D9 + T-P10-01 表述同步）· 维护人：合规负责人（待任命，暂由平台管理员兼任）</p>
+</blockquote>
+<h2 id="0">0. 编写口径与诚实边界</h2>
+<ul>
+<li>本目录<strong>只登记有代码/文档事实支撑的数据项</strong>，事实来源以 <code>da-hub/app/models.py</code>（表结构）、<code>da-hub/app/routers/gateway.py</code>（转发链路）、<code>da-hub/app/cache.py</code>、<code>da-hub/COMPLIANCE_OPS.md</code> 为准，逐条标注出处。</li>
+<li><strong>重要数据认定不在本目录权限内</strong>：按监管口径，「重要数据」由目录申报 + 主管部门认定。本平台当前未达「1000 万人以上个人信息」规模识别门槛（整改方案 §14 第 15 条），各数据项的「重要数据候选」属性均为<strong>待评估</strong>，不构成对监管的预认定或承诺。</li>
+<li>分类采用四档：<strong>一般数据 / 一般个人信息 / 敏感个人信息 / 重要数据（候选，待评估）</strong>。</li>
+<li>留存期限目标对齐 T-P10-01 分级口径：数据处理/权限/人员操作日志 <strong>≥6 个月</strong>；向第三方提供或委托处理个人信息/重要数据的记录 <strong>≥3 年</strong>。<strong>留存分级已配置化（T-P10-01，E4 落地：settings 键 <code>log_retention</code> + <code>GET/PUT /api/admin/retention</code> + 管理端手动 purge，实测生效见 <code>da-hub/tests/test_retention.py</code>）</strong>；诚实边界：<strong>定时清理待部署</strong>（当前唯一入口为管理端手动触发），生效细节见 <code>docs/合规技术就绪证据.md</code> §八。</li>
+<li>出境情况<strong>只陈述事实</strong>（上游渠道可配境外 base_url，转发即跨境传输），不替项目做「数据不出境」承诺（用户级 <code>data_policy</code> 路由层约束已技术就绪——T-P7-06/T-P18-03/T-P18-18，但<strong>总闸默认关闭、需运维开启</strong>；上游驻留不可核实，仍不承诺数据不出境）。</li>
+</ul>
+<h2 id="1">1. 数据项清单</h2>
+<h3 id="d1">D1 用户账号与凭证</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>用户名、口令哈希（<code>users.password_hash</code>）、角色、租户归属、钱包余额（<code>models.py:32-48</code>）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td>账号信息=一般个人信息；口令哈希按敏感凭据管理</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>users</code>（SQLite/PG）</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>账号存续期；注销清理策略<strong>待评估</strong>（无删除入口，见 PIA-P4）</td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员（root）</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>~~注册仅采集用户名/口令，未采集邮箱/手机/身份证等（全仓无 KYC/实名字段）~~ <strong>v1.1 纠偏</strong>：E3 起有实名档案表 <code>user_profiles</code>（kyc_type/subject_name/id_type，证件号信封加密 <code>id_number_enc</code> 落库，明文不落库，<code>models.py:532+</code>）；口令为哈希存储不落明文。本人数据查阅/导出入口见 D9</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d2-api-key">D2 平台 API Key（用户令牌）</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>令牌哈希 <code>key_hash</code>、HMAC 检索索引 <code>key_lookup</code>、展示前缀 <code>key_prefix</code>、IP 白名单（<code>models.py:72-95</code>）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td>一般数据（凭据类，泄露影响由防护措施约束）</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>tokens</code>；<strong>明文不落库</strong>，仅哈希</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>令牌存续期 + 请求日志关联（D6）</td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>用户自助管理 / 平台管理员</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>鉴权走等值索引，避免明文比对（<code>models.py:76-78</code> 注释）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d3">D3 上游渠道凭证</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>上游厂商 API Key（<code>channel_keys.api_key</code>，信封加密 <code>enc:v1:</code> 密文，<code>models.py:118-135</code>）；Webhook 签名密钥（<code>webhooks.secret</code> 同款加密，<code>models.py:302-317</code>）；MCP/A2A <code>headers_json</code> <strong>可能含上游鉴权键明文</strong>（<code>models.py:352-399</code> 注释自认「本 MVP 仅存文本（管理员可信配置）」）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td>一般数据（高价值凭据）</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>channel_keys</code> / <code>webhooks</code> / <code>mcp_servers</code> / <code>a2a_agents</code>；密钥后端 <code>app/vault.py</code>（EnvMasterKey/SM4/KMS，生产 KMS 启用状态<strong>待核实</strong>）</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>渠道存续期；轮换走 <code>deploy/rotate_vault.py</code></td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>凭证在<strong>转发请求头中发往上游</strong>（含境外上游）——属业务必需传输</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>已知风险点：MCP/A2A headers 明文存储，待改走 vault（登记入 PIA 缓解项）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d4-prompt">D4 用户对话内容与 prompt</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>用户发给模型的 messages/请求体，及上游返回的补全内容</td>
+</tr>
+<tr>
+<td>分类</td>
+<td><strong>敏感个人信息</strong>（可能含用户粘贴的任何个人信息/商业秘密；由用户在请求中传入，平台属受托处理）</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td><strong>logs 表不落库</strong>：请求日志 <code>logs</code> 表无 message/prompt 字段（<code>models.py:254-276</code>），仅存 token 数/费用/错误码（<code>error_msg</code> 为上游错误信息，不含请求内容）；转发链路仅在内存中持有请求体（<code>routers/gateway.py</code>）。<strong>内容例外①（实际生效）</strong>：客户端携带 <code>Idempotency-Key</code> 的非流式请求，成功响应快照（含生成正文）写入 <code>request_idempotency.response_json</code>（≤64KB，<code>app/services/idempotency.py</code>），供窗口内重试回放；<strong>内容例外②（能力未挂载）</strong>：语义缓存（<code>DA_SEMANTIC_CACHE=1</code>，默认关闭）设计上会把响应写入 Redis/内存、请求体仅以 SHA-256 摘要作键（<code>cache.py:1-31</code>），但当前 <code>routers/gateway.py</code> 未挂载该能力，故现网不生效</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>转发即丢弃（不做请求体日志）；幂等响应快照默认 24h（<code>idempotency_window_hours</code> 可调，注销时按本人令牌清空）；语义缓存按 TTL ≤3600s 过期（未挂载）</td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td><strong>是——事实性跨境传输</strong>：渠道 <code>base_url</code> 可配置为境外上游（OpenAI/Anthropic 等，<code>models.py:98-116</code>），用户请求体经本平台原样转发至境外上游，其侧留存情况<strong>无法核实</strong></td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员（渠道配置）/ 用户（内容自控）</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>双端内容审核 <code>app/prompt_guard.py</code> 输入/输出默认开启；命中仅递增进程内指标并返回拦截（<code>gateway.py</code> 的 <code>metrics.inc_prompt_guarded/inc_response_guarded</code>），<strong>不写对话正文、不写 AuditLog</strong>；流式输出审核缓冲 <code>resp_buf</code> 为请求内局部变量，响应结束即释放。用户级 <code>data_policy</code> 出境拦截路由层约束<strong>已技术就绪</strong>（T-P7-06/T-P18-03/T-P18-18），但总闸默认关闭、需运维开启；上游驻留不可核实，<strong>不承诺数据不出境</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="d5">D5 调用量与账单数据</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>每次调用的模型、token 五类计数、费用、时延、状态（<code>logs</code>）；额度流水（<code>quota_ledger</code>，<code>models.py:187-203</code>）；充值订单（<code>recharge_orders</code>：订单号、金额、支付方式 alipay/wechat/bank、支付流水号，<code>models.py:447-474</code>）；发票/合同（<code>invoices</code>：<strong>抬头、税号</strong>、金额，<code>models.py:287-299</code>）；返佣流水（<code>commissions</code>）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td>一般个人信息（关联到 user_id）；发票抬头/税号=企业信息</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>logs</code> / <code>quota_ledger</code> / <code>recharge_orders</code> / <code>invoices</code> / <code>commissions</code></td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>财务/对账记录目标 ≥3 年（税务与对账需要）；目标生效状态<strong>待配置</strong></td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台（支付回调来自境内支付渠道）</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员（财务）</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>支付凭证环境变量注入，商户号等外部项见 B6</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d6">D6 请求日志与审计日志</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>请求日志：request_id、user/token/channel_id、IP、模型、token 计数、费用、状态（<code>models.py:206-236</code>）；管理审计：admin_id、action、detail（Text）、IP + HMAC 哈希链防篡改（<code>models.py:239-252</code>、<code>app/audit_chain.py</code>）；探针结果（<code>probes</code>）；Webhook 投递日志含 payload（<code>webhook_logs</code>，<code>models.py:320-330</code>）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td><strong>IP 地址=一般个人信息</strong>；审计日志=等保要求日志</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>logs</code> / <code>audit_logs</code> / <code>probes</code> / <code>webhook_logs</code>；归档规划见 <code>da-hub/COMPLIANCE_OPS.md</code> §8（Loki/ELK + ClickHouse/对象存储，规划中）</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>目标：操作/权限/数据处理日志 ≥6 个月；涉及向第三方提供个人信息的记录 ≥3 年（T-P10-01 口径）。<strong>分级配置已实现（E4：settings 键 <code>log_retention</code> + 管理端 GET/PUT /api/admin/retention + 手动 purge 实测生效）；定时清理待部署</strong>（诚实边界见 <code>docs/合规技术就绪证据.md</code> §八）</td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员</td>
+</tr>
+<tr>
+<td>备注</td>
+<td><code>webhook_logs.payload</code> 会留存投递 body（含事件数据），重试重放用——留存策略待评估</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d7">D7 用户反馈</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>自由文本反馈、联系方式 contact、用户名（<code>feedback</code> 表，<code>models.py:333-341</code>）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td><strong>一般个人信息~敏感个人信息</strong>（自由文本，用户可能主动写入敏感内容，属<strong>待评估</strong>）</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>feedback</code></td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td><strong>待评估</strong>（无清理策略）</td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>处理流程与投诉举报机制见 T-P10-04（<strong>已完成（技术入口）</strong>：<code>POST/GET /api/me/complaints</code> + guide，复用 privacy_requests/feedback/ticket_sla）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d8">D8 组织与分销数据</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>租户名/联系人（<code>tenants</code>）、分销商名称/联系人/佣金比例/余额（<code>distributors</code>，<code>models.py:257-270</code>）、部门/项目（<code>departments</code>/<code>projects</code>）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td>一般个人信息（联系人字段）</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>对应各表</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>合作关系存续期 + 结算记录 ≥3 年（财务口径）</td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>租户行级隔离<strong>已补全</strong>（PROGRESS §6.20 ④/§D：<code>da-hub/tests/test_tenant_row_security.py</code> 10 例跨租户读/写/改/删 + root 豁免、<code>tests/test_tenant_isolation.py</code>）。现行由 <code>apply_tenant()</code>（dept/mcp/a2a 等）与 <code>admin.py</code> 归属 helper（<code>_tenant_of</code>/<code>_user_in_tenant</code>、<code>_assert_user_owned</code>/<code>_get_*_owned</code>/<code>_settlement_*</code>）组合实现，root（tenant_id=0）看全部为设计意图；窄面残留见 PIA-03</td>
+</tr>
+</tbody>
+</table>
+<h3 id="d9-v11-e5-t-p10-0203">D9 数据主体请求与违法举报记录（v1.1 新增，E5 T-P10-02/03）</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据内容</td>
+<td>个人信息查阅/更正/删除/转移请求与答复记录、违法内容举报（举报对象/描述/证据摘录）：<code>privacy_requests</code> 表（user_id、request_type、subject、payload_json、status、result、deadline_at、processed_at、processor，<code>models.py:532+</code> E5 节）</td>
+</tr>
+<tr>
+<td>分类</td>
+<td>一般个人信息~敏感个人信息（payload 为用户自助填写，可能含待更正的实名信息等；<strong>待评估</strong>）</td>
+</tr>
+<tr>
+<td>存储位置</td>
+<td>表 <code>privacy_requests</code>（E5 迁移新增，<code>app/migrate.py</code> _TABLES；回滚 <code>rollback_e5.py</code>）</td>
+</tr>
+<tr>
+<td>留存期限</td>
+<td>请求与答复记录作为合规证据留存（目标 ≥3 年，对齐「向第三方提供/委托处理记录」口径）；举报记录 ≥6 个月（对齐生成内容标识/举报类日志分级）。<strong>清理策略未纳入 T-P10-01 表级范围，当前不自动清理（如实标注）</strong></td>
+</tr>
+<tr>
+<td>出境情况</td>
+<td>不出平台</td>
+</tr>
+<tr>
+<td>责任角色</td>
+<td>平台管理员（合规运营）</td>
+</tr>
+<tr>
+<td>备注</td>
+<td>用户侧入口 <code>/api/me/privacy/*</code>（数据导出按 D1–D8 对表标注可导/不可导；工单时限 ≤15/≤30 工作日字段化），管理端 <code>GET/PUT /api/admin/privacy/requests</code>；处理动作走审计哈希链（privacy.* 审计事件）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2">2. 分类统计</h2>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>数据项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一般数据</td>
+<td>D2、D3</td>
+<td>凭据/配置类，均不直接含个人信息</td>
+</tr>
+<tr>
+<td>一般个人信息</td>
+<td>D5、D6（IP 部分）、D8、D9</td>
+<td>账单、IP、组织联系人、主体请求工单</td>
+</tr>
+<tr>
+<td>敏感个人信息</td>
+<td>D4（对话内容）、D7（反馈自由文本，待评估）、D9（payload 自助内容，待评估）</td>
+<td>受托处理为主</td>
+</tr>
+<tr>
+<td>重要数据（候选，待评估）</td>
+<td>全部——<strong>均待评估</strong></td>
+<td>当前未达千人/万人级重要数据识别情形；待用户规模与监管目录更新后复核</td>
+</tr>
+</tbody>
+</table>
+<p>共 9 个数据项（v1.1 起），覆盖：用户身份与凭证（D1/D2）、上游凭证（D3）、对话内容（D4）、调用量与账单（D5）、日志审计（D6）、反馈（D7）、组织分销（D8）、主体请求与举报（D9）。E3 起存在实名采集（<code>user_profiles</code>，证件号信封加密）。</p>
+<h2 id="3">3. 数据流事实摘要（出网路径盘点）</h2>
+<ol>
+<li><strong>境外上游转发（唯一事实性跨境路径）</strong>：用户请求体（含对话内容）→ 本平台网关（内存态）→ 境外/境内上游 <code>base_url</code>。响应回传计费后默认丢弃；仅在使用 <code>Idempotency-Key</code> 时按 D4 例外保留短时响应快照（上游侧留存无法核实）。</li>
+<li><strong>Webhook 外发</strong>：事件通知（含 payload）推送到管理员配置的用户自备 URL（<code>webhooks.url</code>），属受托数据外发，需在 PIA 中评估。</li>
+<li><strong>MCP/A2A 代理</strong>：JSON-RPC 请求体转发至管理员配置的第三方 MCP 服务器/A2A 智能体端点（<code>models.py:352-399</code>），同样可能出网至任意配置地址。</li>
+<li><strong>支付回调</strong>：微信/支付宝回调入站，凭证与回调不出境。</li>
+<li><strong>内部出网（运维类）</strong>：告警外发 <code>deploy/send_alert.sh</code>（Webhook URL 待配置）、KMS 调用（待生产启用）。</li>
+</ol>
+<h2 id="4">4. 目录更新机制</h2>
+<p><strong>触发再盘点（任一满足即更新本目录 + 触发 PIA 再评估）：</strong></p>
+<ol>
+<li><strong>数据结构变更</strong>：<code>app/models.py</code> 新增表/新增个人信息字段（含 migrate.py 增量列）。</li>
+<li><strong>新出网链路</strong>：新增上游渠道类型、MCP/A2A 之外的代理端点、新 Webhook 事件类型、新增外部系统对接（支付/KMS/归档存储）。</li>
+<li><strong>用户规模跨越</strong>：注册用户或受影响个人信息主体规模接近监管识别情形（如 1000 万人个人信息阈值方向），须启动重要数据正式识别与申报。</li>
+<li><strong>法规/监管目录更新</strong>：重要数据目录、个保法配套细则、生成式 AI 数据要求变化（由合规负责人跟踪）。</li>
+<li><strong>事故驱动</strong>：发生数据泄露/出境争议/监管问询，48 小时内复核相关条目。</li>
+<li><strong>定期</strong>：每年至少一次全量复核（与年度 PIA 同步，见 <code>docs/pia-template.md</code> §4）。</li>
+</ol>
+<p><strong>流程</strong>：变更发起人（开发/运维）提出 → 合规负责人复核分类与出境标注 → 更新版本号与变更记录 → 重大变化触发 PIA 再评估（模板见 <code>docs/pia-template.md</code>）。</p>
+<h2 id="5">5. 变更记录</h2>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>变更</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1.0</td>
+<td>2026-12-09</td>
+<td>首次建立，8 个数据项</td>
+<td><code>app/models.py</code> 全表盘点；T-P10-05</td>
+</tr>
+<tr>
+<td>v1.1</td>
+<td>2026-12-10</td>
+<td>①T-P10-01 表述同步（留存分级 E4 已配置化，定时清理待部署）②新增 D9（<code>privacy_requests</code>，E5 T-P10-02/03 唯一 schema 例外）③D1 备注纠偏（E3 起有实名档案 <code>user_profiles</code>）</td>
+<td>E5 合规泳道；<code>models.py</code> 新表触发目录更新（§4 触发 1）</td>
+</tr>
+</tbody>
+</table></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
