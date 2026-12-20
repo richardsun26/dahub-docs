@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="../index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="top20-t-p12-03">Top20 高频问题知识库（T-P12-03）</h1>
+<blockquote>
+<p>生成日期：2026-12-10。从 docs/openapi.json 的公开/用户端点与 docs/error-codes-and-copy-baseline.md 的真实 status/detail 归纳的排查优先级；平台未提供真实工单频次统计，故不冒充“真实 Top20 频次”。</p>
+</blockquote>
+<ul>
+<li>错误码源：docs/error-codes-and-copy-baseline.md（E9 统一错误码与文案基线）</li>
+<li>OpenAPI 源：docs/openapi.json（只读，未修改）</li>
+<li>证据口径：每条答案的 evidence 以 token 为权威锚点（硬断言：文件存在且 token 出现在目标文件中）；line_hint 仅为 2026-12-10 E13 快照行号的人类提示，不参与硬断言，其他泳道插入代码导致行号漂移不算证据失效。</li>
+<li>独立页面：<code>da-hub/static/faq.html</code>（内嵌与本 JSON 同源数据，禁止手改页面副本）</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>问题</th>
+<th>状态</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>调用 /v1/messages 返回 401：Missing API key / Invalid or disabled token / Token expired，分别是什么意思？</td>
+<td>implemented</td>
+<td><code>app/dependencies.py</code> · <code>Missing API key</code>; <code>app/dependencies.py</code> · <code>Invalid or disabled token</code>; <code>app/dependencies.py</code> · <code>Token expired</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>请求返回 402 insufficient quota：钱包还有钱为什么被拒？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>_check_and_reserve</code>; <code>app/routers/gateway.py</code> · <code>insufficient quota</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>免费额度用户为什么返回 402 free_quota_exhausted，不能自动转付费吗？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>free_quota_exhausted</code>; <code>app/services/mcp_billing.py</code> · <code>def check_budget</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>403 model not allowed for this token / by your subscription plan 怎么解除？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>model not allowed for this token</code>; <code>app/routers/gateway.py</code> · <code>model not allowed by your subscription plan</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>429 限流来自哪里，Key 级还是套餐级？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>def _rate_ok</code>; <code>app/routers/gateway.py</code> · <code>plan_rpm</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>400 input is required / invalid JSON body / body must be a JSON-RPC 2.0 object 如何排查？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>input is required</code>; <code>app/routers/mcp.py</code> · <code>JSON-RPC 2.0 object</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>MCP/A2A 返回 404：server/agent not found，但管理端列表里明明有？</td>
+<td>implemented</td>
+<td><code>app/routers/mcp.py</code> · <code>mcp server not found</code>; <code>app/routers/mcp.py</code> · <code>tenant_id=0</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>上游超时/异常时网关返回什么？失败请求会扣费吗？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>status_code=502</code>; <code>app/services/mcp_billing.py</code> · <code>def reserve</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>SSE 流式输出卡住或不增量显示是平台问题吗？</td>
+<td>implemented</td>
+<td><code>app/routers/gateway.py</code> · <code>SSE 事件必须以空行结束</code>; <code>app/routers/gateway.py</code> · <code>text/event-stream</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>缓存读写、Batch 50%、Fast 加价怎么计价？页面灰显是不是还没实现？</td>
+<td>partial</td>
+<td><code>app/pricing.py</code> · <code>def compute_cost</code>; <code>app/routers/trust.py</code> · <code>pricing-caliber</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>账单金额和钱包扣款对不上，怎么自查？</td>
+<td>implemented</td>
+<td><code>app/billing.py</code> · <code>def reconcile_internal</code>; <code>app/billing.py</code> · <code>def aggregate_usage</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>支付成功但余额没到账，如何定位？</td>
+<td>implemented</td>
+<td><code>app/routers/payment.py</code> · <code>/api/pay/{method}/callback</code>; <code>app/payment.py</code> · <code>unsupported payment method</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>发票/合同状态 draft、issued、paid、voided 分别代表什么？</td>
+<td>implemented</td>
+<td><code>app/routers/admin.py</code> · <code>发票 / 合同</code>; <code>app/routers/admin.py</code> · <code>draft → issued</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>2FA 丢失后怎么重置？为什么提示“请先关闭”？</td>
+<td>implemented</td>
+<td><code>app/routers/auth.py</code> · <code>如需重置请先关闭</code>; <code>app/routers/auth.py</code> · <code>两步验证未启用</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>怀疑 Key 泄露，平台如何检测与一键轮换？</td>
+<td>implemented</td>
+<td><code>app/services/leak_detection.py</code> · <code>def scan</code>; <code>app/routers/auth.py</code> · <code>/api/me/tokens/{tid}/rotate</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>MCP 工具调用返回 403，和模型 tool_calls 提议有什么关系？</td>
+<td>implemented</td>
+<td><code>app/routers/mcp.py</code> · <code>_authorize_tool_access</code>; <code>app/routers/mcp.py</code> · <code>_authorize_tool_access</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>MCP 调用会计费吗？会不会悄悄扣钱包？</td>
+<td>implemented</td>
+<td><code>app/services/mcp_billing.py</code> · <code>charge_enabled</code>; <code>app/services/mcp_billing.py</code> · <code>def audit</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td>OTel Broadcast 配了但数据没到 Datadog/Langfuse/LangSmith/S3，怎么确认？</td>
+<td>implemented</td>
+<td><code>app/services/otel_broadcast.py</code> · <code>TARGETS</code>; <code>app/services/otel_broadcast.py</code> · <code>def broadcast</code>; <code>app/metrics.py</code> · <code>publish_otel_broadcast</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td>403 data_policy_violation 是什么，ZDR 能自动豁免吗？</td>
+<td>implemented</td>
+<td><code>app/services/data_policy.py</code> · <code>DATA_POLICY_VIOLATION</code>; <code>app/routers/gateway.py</code> · <code>DATA_POLICY_VIOLATION</code></td>
+</tr>
+<tr>
+<td>20</td>
+<td>工单 P0/P1/P2 时限与状态页可用率在哪里看？</td>
+<td>implemented</td>
+<td><code>app/services/ticket_sla.py</code> · <code>P0（服务完全不可用）</code>; <code>app/services/status.py</code> · <code>_five_min_availability</code>; <code>app/routers/compliance.py</code> · <code>normalize_priority</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-faq-01-v1messages-401missing-api-key-invalid-or-disabled-token-token-expired">1. FAQ-01 · 调用 /v1/messages 返回 401：Missing API key / Invalid or disabled token / Token expired，分别是什么意思？</h2>
+<p>三者分别是：未带 Authorization Bearer Key；Key 的 HMAC 索引查不到或 token/user 被停用；Key 已过 expired_at。处理：重新粘贴平台签发的 sk- Key、确认未在控制台 revoke、检查 expired_at；不要用模型厂商的 Key 直接调平台。</p>
+<p><strong>答案证据</strong>
+- <code>app/dependencies.py</code> — 命中 <code>Missing API key</code>
+- <code>app/dependencies.py</code> — 命中 <code>Invalid or disabled token</code>
+- <code>app/dependencies.py</code> — 命中 <code>Token expired</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code>, <code>/api/me/tokens</code></p>
+<h2 id="2-faq-02-402-insufficient-quota">2. FAQ-02 · 请求返回 402 insufficient quota：钱包还有钱为什么被拒？</h2>
+<p>网关按“钱包余额 + 有效订阅剩余额度”与本次预估费用（含 reserve_factor 放大）比较，预估不足即 402 拒绝，不会部分放行。可在 /api/me/bills 与 /api/me/usage 核对当日消耗，再充值或等待订阅周期重置。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>_check_and_reserve</code>
+- <code>app/routers/gateway.py</code> — 命中 <code>insufficient quota</code></p>
+<p><strong>关联端点</strong>：<code>/api/me/bills</code>, <code>/api/me/usage</code>, <code>/v1/messages</code></p>
+<h2 id="3-faq-03-402-free_quota_exhausted">3. FAQ-03 · 免费额度用户为什么返回 402 free_quota_exhausted，不能自动转付费吗？</h2>
+<p>不能。存在 grant 流水的用户进入免费额度体系，预扣/结算只记 free_quota_ledger；余额不足以覆盖本次预扣时直接 402，平台不会自动扣钱包，也不会自动换模型。MCP 工具调用同样遵循该门禁。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>free_quota_exhausted</code>
+- <code>app/services/mcp_billing.py</code> — 命中 <code>def check_budget</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code>, <code>/v1/mcp/{server_name}</code></p>
+<h2 id="4-faq-04-403-model-not-allowed-for-this-token-by-your-subscription-plan">4. FAQ-04 · 403 model not allowed for this token / by your subscription plan 怎么解除？</h2>
+<p>前者是 Key 的 model_whitelist 未包含请求模型，后者是订阅套餐 model_whitelist 限制。请管理员调整 Key 或套餐白名单；不可用“换个模型名”绕过，网关以路由解析后的模型为准。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>model not allowed for this token</code>
+- <code>app/routers/gateway.py</code> — 命中 <code>model not allowed by your subscription plan</code></p>
+<p><strong>关联端点</strong>：<code>/api/me/tokens</code>, <code>/v1/messages</code></p>
+<h2 id="5-faq-05-429-key">5. FAQ-05 · 429 限流来自哪里，Key 级还是套餐级？</h2>
+<p>两处都会限：Key 自身 rpm_limit/tpm_limit（按 Key 计数），以及套餐 rpm_limit/tpm_limit（按用户共享，所有 Key 合并计数）；另有全局 IP 限流。命中后计数写入指标，客户端应退避重试。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>def _rate_ok</code>
+- <code>app/routers/gateway.py</code> — 命中 <code>plan_rpm</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code>, <code>/metrics</code></p>
+<h2 id="6-faq-06-400-input-is-required-invalid-json-body-body-must-be-a-json-rpc-20-object">6. FAQ-06 · 400 input is required / invalid JSON body / body must be a JSON-RPC 2.0 object 如何排查？</h2>
+<p>chat 端点要求 messages 非空；MCP/A2A 端点要求请求体是合法 JSON 且 jsonrpc 字段为 "2.0"。检查 Content-Type: application/json、body 是否为对象而非数组、JSON-RPC 是否缺 jsonrpc/id。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>input is required</code>
+- <code>app/routers/mcp.py</code> — 命中 <code>JSON-RPC 2.0 object</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code>, <code>/v1/mcp/{server_name}</code>, <code>/v1/a2a/{agent_name}</code></p>
+<h2 id="7-faq-07-mcpa2a-404serveragent-not-found">7. FAQ-07 · MCP/A2A 返回 404：server/agent not found，但管理端列表里明明有？</h2>
+<p>网关按租户可见性查询：平台级 tenant_id=0 共享，其余仅本租户可见，且只按名称精确匹配。跨租户、名称写错或已删除都会 404（不泄露存在性）；请核对 /api/admin/mcp-servers 或 /api/admin/a2a-agents 中的 name。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/mcp.py</code> — 命中 <code>mcp server not found</code>
+- <code>app/routers/mcp.py</code> — 命中 <code>tenant_id=0</code></p>
+<p><strong>关联端点</strong>：<code>/v1/mcp/{server_name}</code>, <code>/v1/a2a/{agent_name}</code>, <code>/api/admin/mcp-servers</code></p>
+<h2 id="8-faq-08">8. FAQ-08 · 上游超时/异常时网关返回什么？失败请求会扣费吗？</h2>
+<p>传输级失败返回 502（MCP 还会带 JSON-RPC -32603 错误体）；账本按“预扣 → 失败全额回补”处理，失败请求 logs.cost=0、账本净额 0，不扣钱包。重试请使用幂等键避免重复提交。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>status_code=502</code>
+- <code>app/services/mcp_billing.py</code> — 命中 <code>def reserve</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code>, <code>/v1/mcp/{server_name}</code></p>
+<h2 id="9-faq-09-sse">9. FAQ-09 · SSE 流式输出卡住或不增量显示是平台问题吗？</h2>
+<p>网关键立 SSE 帧必须以空行结束，并显式关闭代理缓冲（X-Accel-Buffering: no）；如仍卡住，先排查客户端是否按 data: 行解析、nginx 是否额外缓冲。超时/断连会记失败日志。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/gateway.py</code> — 命中 <code>SSE 事件必须以空行结束</code>
+- <code>app/routers/gateway.py</code> — 命中 <code>text/event-stream</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code></p>
+<h2 id="10-faq-10-batch-50fast">10. FAQ-10 · 缓存读写、Batch 50%、Fast 加价怎么计价？页面灰显是不是还没实现？</h2>
+<p>计价口径公示端点给出当前真实单价与倍率来源；缓存读写价按 logs 与 pricing 规则计算。Batch 50% 与 Fast 加价属于方案规划项，当前代码未实现，公示页灰显为“待实现”，不应按已生效口径结算。</p>
+<p><strong>答案证据</strong>
+- <code>app/pricing.py</code> — 命中 <code>def compute_cost</code>
+- <code>app/routers/trust.py</code> — 命中 <code>pricing-caliber</code></p>
+<p><strong>关联端点</strong>：<code>/api/trust/pricing-caliber</code>, <code>/api/market/pricing</code></p>
+<blockquote>
+<p>诚实边界：Batch/Fast 未实现，公示页明确灰显；勿按规划价开票。</p>
+</blockquote>
+<h2 id="11-faq-11">11. FAQ-11 · 账单金额和钱包扣款对不上，怎么自查？</h2>
+<p>对账恒等式是：钱包+免费额度账本净额（reserve+settle+refund）的绝对值 = logs.cost(status=0) 之和。可用内部对账报表逐用户看差异；差异超阈值说明扣费/回补链路有 bug，应提 P1 工单而非自行改账。</p>
+<p><strong>答案证据</strong>
+- <code>app/billing.py</code> — 命中 <code>def reconcile_internal</code>
+- <code>app/billing.py</code> — 命中 <code>def aggregate_usage</code></p>
+<p><strong>关联端点</strong>：<code>/api/me/bills</code>, <code>/api/me/bills/export</code></p>
+<h2 id="12-faq-12">12. FAQ-12 · 支付成功但余额没到账，如何定位？</h2>
+<p>平台只认签名校验通过的 /api/pay/{method}/callback 回调；不支持的支付方式抛 unsupported payment method。请核对订单号、回调签名与渠道流水；离线支付需管理员核验通过后才入账。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/payment.py</code> — 命中 <code>/api/pay/{method}/callback</code>
+- <code>app/payment.py</code> — 命中 <code>unsupported payment method</code></p>
+<p><strong>关联端点</strong>：<code>/api/pay/{method}/callback</code>, <code>/api/payment/offline/orders</code></p>
+<h2 id="13-faq-13-draftissuedpaidvoided">13. FAQ-13 · 发票/合同状态 draft、issued、paid、voided 分别代表什么？</h2>
+<p>draft 为充值时自动生成的依据草稿；issued 已开票；paid 已收款入账；voided 已作废。状态流转由管理端审核，作废后不可再开票；申请入口见用户中心发票页。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/admin.py</code> — 命中 <code>发票 / 合同</code>
+- <code>app/routers/admin.py</code> — 命中 <code>draft → issued</code></p>
+<p><strong>关联端点</strong>：<code>/api/me/invoices</code>, <code>/api/admin/invoices/{iid}/issue</code></p>
+<h2 id="14-faq-14-2fa">14. FAQ-14 · 2FA 丢失后怎么重置？为什么提示“请先关闭”？</h2>
+<p>已启用时先走 /api/auth/2fa/verify 关闭再重新 setup；未启用却尝试 disable/verify 会报“两步验证未启用”。恢复码与 TOTP 均信封加密存储，管理员不持有明文。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/auth.py</code> — 命中 <code>如需重置请先关闭</code>
+- <code>app/routers/auth.py</code> — 命中 <code>两步验证未启用</code></p>
+<p><strong>关联端点</strong>：<code>/api/auth/2fa/setup</code>, <code>/api/auth/2fa/verify</code>, <code>/api/auth/2fa/disable</code></p>
+<h2 id="15-faq-15-key">15. FAQ-15 · 怀疑 Key 泄露，平台如何检测与一键轮换？</h2>
+<p>泄露检测同时用公开渠道特征匹配与 key_lookup HMAC 精确匹配（后者无误报）；命中后可一键轮换，旧 Key 立即失效，明文只在创建时显示一次。用户侧入口为 /api/me/tokens/{tid}/rotate。</p>
+<p><strong>答案证据</strong>
+- <code>app/services/leak_detection.py</code> — 命中 <code>def scan</code>
+- <code>app/routers/auth.py</code> — 命中 <code>/api/me/tokens/{tid}/rotate</code></p>
+<p><strong>关联端点</strong>：<code>/api/me/tokens/{tid}/rotate</code>, <code>/api/me/tokens/{tid}/revoke</code></p>
+<h2 id="16-faq-16-mcp-403-tool_calls">16. FAQ-16 · MCP 工具调用返回 403，和模型 tool_calls 提议有什么关系？</h2>
+<p>模型输出的 tool_calls 只是提议，网关不会自动执行；真正执行必须持有效 Key 显式调用 /v1/mcp/{server}。身份/租户/凭证由授权链强校验，致命三件套命中也返回 403 并记录审计。</p>
+<p><strong>答案证据</strong>
+- <code>app/routers/mcp.py</code> — 命中 <code>_authorize_tool_access</code>
+- <code>app/routers/mcp.py</code> — 命中 <code>_authorize_tool_access</code></p>
+<p><strong>关联端点</strong>：<code>/v1/mcp/{server_name}</code></p>
+<h2 id="17-faq-17-mcp">17. FAQ-17 · MCP 调用会计费吗？会不会悄悄扣钱包？</h2>
+<p>默认不会：套餐配置落在 settings JSON（默认 mcp_payg 零价、charge_enabled=false），此时只记 logs.cost（srv.price_per_call）与审计链。只有管理员显式打开 charge_enabled 且套餐价&gt;0 时，才在出网前做预算门禁并预扣；失败全额回补，每笔写哈希链审计。</p>
+<p><strong>答案证据</strong>
+- <code>app/services/mcp_billing.py</code> — 命中 <code>charge_enabled</code>
+- <code>app/services/mcp_billing.py</code> — 命中 <code>def audit</code></p>
+<p><strong>关联端点</strong>：<code>/v1/mcp/{server_name}</code>, <code>/v1/a2a/{agent_name}</code></p>
+<blockquote>
+<p>诚实边界：显式配置才扣费；未配置时零钱包/账本写入。</p>
+</blockquote>
+<h2 id="18-faq-18-otel-broadcast-datadoglangfuselangsmiths3">18. FAQ-18 · OTel Broadcast 配了但数据没到 Datadog/Langfuse/LangSmith/S3，怎么确认？</h2>
+<p>先看是否配置了 targets 与 endpoint：未配置任何目标时模块惰性 no-op、零外发，指标也不会伪造成功。配置后按采样率与过滤条件决定命中；每个目标真实 HTTP 状态记入 da_hub_otel_broadcast_total{target,status}。S3 目标需提供预签名 PUT URL，未实现 SigV4。</p>
+<p><strong>答案证据</strong>
+- <code>app/services/otel_broadcast.py</code> — 命中 <code>TARGETS</code>
+- <code>app/services/otel_broadcast.py</code> — 命中 <code>def broadcast</code>
+- <code>app/metrics.py</code> — 命中 <code>publish_otel_broadcast</code></p>
+<p><strong>关联端点</strong>：<code>/metrics</code></p>
+<blockquote>
+<p>诚实边界：只广播 MCP/A2A 调用记录；通用 HTTP span 需 otlp/main 泳道接线，当前未覆盖。</p>
+</blockquote>
+<h2 id="19-faq-19-403-data_policy_violation-zdr">19. FAQ-19 · 403 data_policy_violation 是什么，ZDR 能自动豁免吗？</h2>
+<p>令牌 data_policy 用分号指令声明档位；请求解析后按 provider vendor 强制过滤渠道，违反即 403（机器可读码 + 明确文案）。BYOK 不豁免数据策略；推理档位也不自动覆盖 tools 插件端点。</p>
+<p><strong>答案证据</strong>
+- <code>app/services/data_policy.py</code> — 命中 <code>DATA_POLICY_VIOLATION</code>
+- <code>app/routers/gateway.py</code> — 命中 <code>DATA_POLICY_VIOLATION</code></p>
+<p><strong>关联端点</strong>：<code>/v1/messages</code>, <code>/api/me/byok/references</code></p>
+<h2 id="20-faq-20-p0p1p2">20. FAQ-20 · 工单 P0/P1/P2 时限与状态页可用率在哪里看？</h2>
+<p>P0 首响≤1h、P1≤4h、P2≤24h（24×7 覆盖 P0），由 payload.priority 承载并在管理端可改判；状态页公开 /api/status/summary，5 分钟错误率窗口只读并披露 excluded_windows，不以探测替代真实请求。</p>
+<p><strong>答案证据</strong>
+- <code>app/services/ticket_sla.py</code> — 命中 <code>P0（服务完全不可用）</code>
+- <code>app/services/status.py</code> — 命中 <code>_five_min_availability</code>
+- <code>app/routers/compliance.py</code> — 命中 <code>normalize_priority</code></p>
+<p><strong>关联端点</strong>：<code>/api/me/complaints</code>, <code>/api/status/summary</code></p></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
