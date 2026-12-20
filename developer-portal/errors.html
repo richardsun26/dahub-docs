@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>错误码 · DA-Hub 开发者门户</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; color: #1f2328; line-height: 1.7; }
+  header { background: #0b2545; color: #fff; padding: 24px 32px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  nav { background: #13315c; padding: 8px 32px; }
+  nav a { color: #d9e2ec; text-decoration: none; margin-right: 20px; font-size: 14px; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; margin-top: 40px; font-size: 20px; }
+  pre { background: #0d1117; color: #e6edf3; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+  code { background: #f0f2f5; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  .note { background: #f6f8fa; border-left: 4px solid #13315c; padding: 10px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><h1>错误码说明</h1></header>
+<nav>
+  <a href="index.html">Quick Start</a>
+  <a href="capabilities.html">能力索引</a>
+  <a href="errors.html">错误码</a>
+  <a href="architecture.html">架构说明</a>
+  <a href="../openapi.json">OpenAPI</a>
+  <a href="../dev-docs-guide.html">文档导航</a>
+</nav>
+<main>
+
+<p>本页只列出 <strong>da-hub 代码中真实返回</strong> 的错误码，来源为 <code>app/</code> 内全部 <code>HTTPException</code> 与全局中间件的 <code>safe_error()</code>，未实现/未返回的码不在此列。</p>
+
+<h2>HTTP 状态码</h2>
+<table>
+  <tr><th>状态码</th><th>含义</th><th>典型场景（代码中实际返回位置）</th><th>用户动作（真实入口）</th></tr>
+  <tr><td>400</td><td>请求参数非法</td>
+      <td>JSON 体解析失败（invalid JSON body / invalid json）；JSON-RPC 请求体不合法；充值金额非正、充值方式不支持、回调金额不匹配（amount mismatch）；上级部门/项目不存在（dept 路由）；Prompt 守卫 block 模式命中（<code>prompt blocked: ...</code>）；请求缺少 <code>input</code> 字段</td>
+      <td>按 <code>detail</code> 修正参数；排障见用户中心 FAQ <code>/faq.html</code></td></tr>
+  <tr><td>401</td><td>未认证 / Key 无效</td>
+      <td>缺少 Authorization 或 x-api-key（<code>missing bearer token</code> / <code>Missing API key</code>）；Key 无效或已禁用（<code>Invalid or disabled token</code>）；Key 已过期（<code>token expired</code>）；所属用户被禁用；管理端未登录或登录密码错误（<code>用户名或密码错误</code>）</td>
+      <td><strong>重新登录</strong> <code>/user.html</code>（<code>POST /api/auth/login</code>）；Key 问题到 <code>#/keys</code> 核对</td></tr>
+  <tr><td>402</td><td>余额不足</td>
+      <td>钱包余额 + 有效订阅剩余额度不足以预扣本次预估费用（提示语中带可用余额）；免费额度用尽为 <code>free_quota_exhausted</code>（用完即停，不自动转付费）</td>
+      <td><strong>去充值</strong>收银台 <code>/cashier.html</code>（<code>POST /api/recharge</code>）；先用 <code>#/usage</code> 核对用量</td></tr>
+  <tr><td>403</td><td>已认证但被拒绝</td>
+      <td>模型不在该 Key/套餐白名单（<code>model not allowed for this token</code> / <code>model not allowed by your subscription plan</code>）；IP 不在 Key 白名单（<code>ip not allowed</code>）；管理员权限不足（<code>Forbidden</code> / <code>账号已禁用</code>）；MCP/A2A 代理已停用；可疑 UA / 扫描路径被全局中间件拦截（响应体 type 为 <code>da_hub_error</code>）</td>
+      <td><code>#/permissions</code> 核对权限；需协助走 <code>/user.html#/support</code> 提工单</td></tr>
+  <tr><td>404</td><td>资源不存在</td>
+      <td>模型未配置（<code>model not found</code>）；渠道/部门/项目/订单/用户/令牌/分销商/追踪记录不存在；MCP Server 或 A2A Agent 不存在</td>
+      <td>模型类到模型广场 <code>/market.html</code> 核对 Model ID；密钥类到 <code>#/keys</code></td></tr>
+  <tr><td>409</td><td>资源冲突</td>
+      <td>创建时名称已存在（<code>a2a agent name exists</code> / <code>mcp server name exists</code>）；订单重复确认</td>
+      <td>刷新重试（通用动作，无专属页）；订单类到 <code>/cashier.html</code> 核对</td></tr>
+  <tr><td>413</td><td>请求体过大</td>
+      <td>请求体超过上限（默认 8MB，<code>DA_MAX_BODY_MB</code> 可调），由全局中间件返回（<code>Payload too large</code>）</td>
+      <td>减小请求体后重试（通用动作，无专属页）</td></tr>
+  <tr><td>422</td><td>参数校验失败 / 内容守卫命中</td>
+      <td>FastAPI Pydantic 校验失败（响应体为 <code>{"detail": [...]}</code> 列表）；管理端 sla_tier 取值非法；内容守卫响应拦截（响应体 type 为 <code>da_content_guard</code>）</td>
+      <td>按 <code>detail</code> 修正参数；排障见 <code>/faq.html</code></td></tr>
+  <tr><td>429</td><td>请求过于频繁</td>
+      <td>Key/用户级限流（<code>rate limit exceeded</code>）；全局网关 RPM 超限（<code>Too many requests</code>，带 <code>Retry-After</code> 头）；管理端 RPM 超限；登录尝试过于频繁（<code>尝试过于频繁，请稍后再试</code>）</td>
+      <td>见 <code>/faq.html</code>「429 限流来自哪里」条目，退避重试</td></tr>
+  <tr><td>500</td><td>服务内部错误</td>
+      <td>未捕获异常被全局兜底（<code>Internal error</code>，细节只写日志不回显）</td>
+      <td>查服务状态 <code>/status.html</code>；持续失败走 <code>/user.html#/support</code> 提工单</td></tr>
+  <tr><td>502</td><td>上游失败</td>
+      <td>上游渠道请求失败且重试后仍失败（响应体 type 为 <code>da_error</code>）；获取 A2A Agent Card 失败（<code>fetch agent card failed</code>）</td>
+      <td>查服务状态 <code>/status.html</code>；持续失败提工单（附 <code>x-request-id</code>）</td></tr>
+</table>
+<p class="note">「用户动作」列只指向当前真实存在的入口（前端路由经 <code>app/main.py</code> 静态托管，API 见 <code>openapi.json</code>）；无专属页的 409/413/422 如实标注为通用动作。逐条证据见 <a href="../error-codes-and-copy-baseline.html">错误码与文案基线 §8</a>（T-P19-09 / E30 建议#9）。本平台无「后付费开通」「451 内容审核」等能力，故不列相应动作。</p>
+
+<h2>响应体格式</h2>
+<h3>1. OpenAI 兼容错误体（网关与管理中间件）</h3>
+<pre><code>{
+  "error": {
+    "message": "rate limit exceeded",
+    "type": "da_error",        // da_error | da_hub_error | da_content_guard
+    "code": 429,               // 与 HTTP 状态码一致
+    "request_id": "..."        // 仅 da_hub_error（中间件）携带
+  }
+}</code></pre>
+<h3>2. FastAPI 校验错误体</h3>
+<pre><code>{ "detail": "model not found" }</code></pre>
+<p>路由内 <code>HTTPException</code> 返回单个字符串；Pydantic 校验失败返回数组。两者均无 <code>error</code> 包装。</p>
+<h3>3. JSON-RPC 错误体（/v1/mcp/*、/v1/a2a/*）</h3>
+<pre><code>{ "jsonrpc": "2.0", "id": 1, "error": { "code": -32603, "message": "proxy failure" } }</code></pre>
+<p>JSON-RPC 层仅使用 <code>-32603</code>（内部错误）；HTTP 层仍按上表返回状态码。</p>
+
+<div class="note">
+  排障建议：带上响应头 <code>x-request-id</code>（客户端也可传入该头，服务端过滤后回显）联系管理员查询对应日志；
+  全链路追踪详情可由管理员在 <code>/api/admin/observability/traces</code> 查看。
+  前端统一文案与后端 status/detail 的逐项映射见 <a href="../error-codes-and-copy-baseline.html">错误码与文案基线</a>（T-P19-09）。
+</div>
+
+</main>
+</body>
+</html>
