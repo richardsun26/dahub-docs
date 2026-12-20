@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="sopt-p14-06">模型弃用迁移 SOP（T-P14-06）</h1>
+<blockquote>
+<p>口径来源：docs/04_友商对标与全面优化升级整改方案.md §23「API 与模型生命周期：弃用、迁移与版本固定」。
+行业基线：头部厂商每 6–12 个月至少退役 1–2 个模型；OpenAI GA 模型至少提前 6 个月通知、专用变体 3 个月、preview 可能仅 2 周；Anthropic 公开模型至少 60 天。平台给用户的公告期不得短于上游给平台的通知期。</p>
+</blockquote>
+<h2 id="1">1. 状态机与数据承载</h2>
+<p>三态：<code>stable（稳定）→ preview（预览）→ deprecated（已发弃用公告）</code>。</p>
+<ul>
+<li>存储位：现有 settings 键值表，<code>key=model_lifecycle</code>，<code>value=JSON</code>（以模型名为键），<strong>不新增表/字段</strong>（与 compliance_qualifications、log_retention 同一承载方式）。</li>
+<li>每个模型的 entry 字段：<code>status</code> / <code>announce_at</code>（公告时间）/ <code>shutdown_date</code>（关停截止日，ISO 日期）/ <code>replacement_model</code>（替代模型）/ <code>note</code> / <code>history</code>（公告历史，回滚不清除，可审计）。</li>
+<li>校验规则：<code>deprecated</code> 态必须带未来的 <code>shutdown_date</code> 与已收录的 <code>replacement_model</code>；<code>stable</code>/<code>preview</code> 态关停字段清空。</li>
+<li>未配置公告的模型对外默认 <code>stable</code>（诚实默认）。</li>
+</ul>
+<h2 id="2-sop">2. 触发条件（何时进入本 SOP）</h2>
+<p>满足任一即触发：</p>
+<ol>
+<li>上游供应商发布弃用公告（邮件/文档/控制台通知）；</li>
+<li>渠道探针（<code>probes</code> 表 + <code>POST /api/admin/probe/run</code>）连续失败且上游确认模型下线；</li>
+<li>实际 <code>model</code> 字段一致性告警：请求名与实际解析 ID 不一致（方案 §23.1 版本固定告警）；</li>
+<li>商务/合规原因主动替换供应商或模型。</li>
+</ol>
+<h2 id="3">3. 公告期（通知期提前量）</h2>
+<ul>
+<li>公告动作：管理员 <code>PUT /api/admin/lifecycle/{model}</code>，<code>status=deprecated</code> + <code>shutdown_date</code> + <code>replacement_model</code>。</li>
+<li><strong>提前量规则</strong>：<code>shutdown_date - 公告日</code> 为平台公告期，必须 ≥ 上游给平台的通知期剩余天数，且建议 ≥ 30 天（对齐 Anthropic 60 天与 OpenAI 6 个月的保守折中；preview 模型可缩短，但不得少于 14 天）。服务端强制校验截止日必须晚于今天。</li>
+<li>公告渠道：<code>GET /api/market/lifecycle/deprecations</code>（公开公告列表，供状态页/公告页聚合）+ 模型详情页 <code>lifecycle</code> 字段（<code>GET /api/market/models/{name}</code>）。站内信/邮件推送属 P12 客服与通知基础设施，落地前以公告列表接口 + 状态页为准。</li>
+<li>公告期语义 = <strong>双跑窗口</strong>：<code>dual_run=true</code>（deprecated 且未到截止日且已有替代模型）表示公告期内<strong>新旧模型均可调用</strong>，本机制只做元数据表达，不写请求拦截逻辑；截止日后的实际下线由运维按 §6 执行。</li>
+</ul>
+<h2 id="4">4. 双跑与灰度（迁移执行）</h2>
+<p>按方案 §23.2 顺序：</p>
+<ol>
+<li><strong>盘点依赖</strong>：从 <code>logs</code> 表统计旧模型调用量、调用方（token/用户/租户）、典型 prompt 形态；</li>
+<li><strong>兼容性矩阵</strong>：上下文长度 / 工具调用 / 结构化输出 / 多模态 / 价格 / 数据区域逐项比对新旧模型（models 表六维字段 + 五类单价）；</li>
+<li><strong>冻结旧模型基线</strong>：用黄金集回归（与 §10.1 协议保真回归集合并）+ 成本延迟基线固化旧模型表现；</li>
+<li><strong>适配</strong>：更新渠道 <code>abilities.upstream_model</code> 映射、渠道价（channel_models）、模型别名（model_alias.py）；</li>
+<li><strong>新旧双跑影子流量</strong>：替代模型以 preview 态公告上架，旧模型保持 deprecated 态可调用，对照黄金集与账单差异；</li>
+<li><strong>小流量灰度</strong>：按渠道/分组逐步切流，观察探针健康度、失败率、单价偏差。</li>
+</ol>
+<h2 id="5-shutdown_date">5. 截止（shutdown_date 到期）</h2>
+<ul>
+<li>到期前 7 天复核：公告列表仍有该模型且 <code>dual_run=true</code>，检查残留调用方并逐一点名通知；</li>
+<li>到期动作（运维执行，非代码拦截）：禁用承载旧模型的 abilities / 下架模型（<code>DELETE /api/admin/models/{mid}</code> 前先确认账单与导出需求），保留 <code>logs</code> 历史与 models 价格列存档；</li>
+<li>到期后模型从目录自然不可见（渠道口径过滤），公告 entry 保留（<code>status=deprecated</code>、<code>dual_run</code> 随 <code>notice_days=0</code> 变 false），历史可查。</li>
+</ul>
+<h2 id="6">6. 回滚开关</h2>
+<ul>
+<li>触发：替代模型上线后出现质量/价格/合规问题，需要退回旧模型；</li>
+<li>动作：<code>POST /api/admin/lifecycle/{model}/rollback</code>，状态 <code>deprecated → stable</code>（仅此方向可回退），关停字段清空、公告历史保留；同时恢复旧模型 abilities 与路由权重；</li>
+<li>边界：回滚开关是状态元数据回退，不自动恢复已被运维下线的能力（需先执行 §4 第 4 步的映射恢复）；每次回滚写审计（<code>lifecycle.rollback</code>）。</li>
+</ul>
+<h2 id="7">7. 演练要求</h2>
+<ul>
+<li>每季度一次桌面演练：对测试模型执行「公告 → dual_run → 灰度 → 回滚」全链路，留档演练记录；</li>
+<li>回归保障：<code>tests/test_lifecycle.py</code>（三态校验/公告/回滚/公开公告列表/详情联动）+ <code>tests/test_market_detail.py</code>（生命周期字段默认 stable）。</li>
+</ul></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
