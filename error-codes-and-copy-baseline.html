@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="e9-t-p19-09">E9 · 统一错误码表与状态文案基线（T-P19-09）</h1>
+<blockquote>
+<p>普查口径：<code>token-proxy-dev</code> 工作区，HEAD <code>1dfa6d3</code>，行号为 <strong>本次 E9 FE 普查时点</strong>（其他泳道并行改动可能使后续行号漂移）。来源均为 <code>da-hub/app/routers/*.py</code> 中真实存在的 <code>HTTPException(status_code=..., detail=...)</code> / SSE / JSON-RPC 错误，以及 <code>da-hub/static/js/core/api.js</code> 的前端归一化逻辑。</p>
+<p><strong>不编造原则</strong>：后端目前没有统一的业务错误码枚举，主流契约是「HTTP status + <code>detail</code> 文案」。本文只把真实出现的 status/detail 汇总成表，并给前端定义<strong>归一化码</strong>（来自 <code>api.js</code>）与用户可读文案；没有后端业务码的地方不虚构业务码。</p>
+</blockquote>
+<hr />
+<h2 id="1-staticjscoreapijs">1. 前端归一化错误码（<code>static/js/core/api.js</code>）</h2>
+<table>
+<thead>
+<tr>
+<th>前端 <code>code</code></th>
+<th>触发条件</th>
+<th>来源</th>
+<th>统一用户文案（zh-Hans）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>network</code></td>
+<td><code>fetch</code> 原生 <code>TypeError</code>（断网/DNS/连接失败）</td>
+<td><code>static/js/core/api.js:36-38</code></td>
+<td>失败：网络异常，请检查连接后重试</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>AbortError</code>（默认 20s 超时）</td>
+<td><code>static/js/core/api.js:32-34</code></td>
+<td>失败：请求超时，请稍后重试</td>
+</tr>
+<tr>
+<td><code>unauthorized</code></td>
+<td>401 且开启认证（登录接口除外）</td>
+<td><code>static/js/core/api.js:144-150</code></td>
+<td>失败：登录已失效，请重新登录</td>
+</tr>
+<tr>
+<td><code>http</code></td>
+<td>其余非 2xx；<code>detail</code> 字符串/数组/<code>message</code>/<code>error</code> 依次提取</td>
+<td><code>static/js/core/api.js:46-64</code>、<code>152-159</code></td>
+<td>失败：{归一化 detail}；无 detail 时用「请求失败（HTTP {status}）」</td>
+</tr>
+<tr>
+<td><code>parse</code></td>
+<td>响应非 JSON（当前实现保留原文片段，不单独抛 <code>parse</code> 码）</td>
+<td><code>static/js/core/api.js:139-142</code></td>
+<td>失败：服务返回内容异常，请稍后重试</td>
+</tr>
+<tr>
+<td><code>unknown</code></td>
+<td>其他异常/非 Error 入参</td>
+<td><code>static/js/core/api.js:39-43</code></td>
+<td>失败：{err.message 或「请求失败」}</td>
+</tr>
+<tr>
+<td><code>permission_denied</code></td>
+<td><code>perm.js requirePerm</code> 前端本地权限校验</td>
+<td><code>static/js/core/perm.js</code>（<code>requirePerm</code>）</td>
+<td>失败：无权执行此操作</td>
+</tr>
+</tbody>
+</table>
+<p>重试判定：<code>network</code> / <code>timeout</code> / <code>http</code> 且 5xx 可重试；4xx、<code>unauthorized</code> 不重试（<code>api.js:67-71</code>）。</p>
+<hr />
+<h2 id="2-http-status-statustext-4">2. HTTP status → 统一用户文案 + 动作链接（前端 <code>statusText</code> 前缀见 §4）</h2>
+<blockquote>
+<p>末列为 E30 建议#9 新增的「动作链接」：只指向<strong>当前代码/静态资源中真实存在</strong>的用户入口（前端路由或 API 路径），并逐个给出 file:line 证据（见文末 §8）。无专属路由的码如实标注「通用动作（刷新重试）」，不杜撰跳转地址。静态页面由 <code>app.mount("/", StaticFiles(directory=STATIC_DIR, html=True))</code> 在根路径托管（<code>app/main.py:417</code>），故表中 <code>/xxx.html</code> 均为真实可访问路径。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>语义</th>
+<th>前端统一文案（不含前缀）</th>
+<th>用户动作入口（动作链接）</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>参数/状态不合法</td>
+<td>请求参数有误，请检查后重试（{detail}）</td>
+<td>打开 FAQ「400 input is required / invalid JSON body」排障条目 <code>/faq.html</code></td>
+<td>英文 raw detail 原文见 §3，不擅自改写后端事实</td>
+</tr>
+<tr>
+<td>401</td>
+<td>未认证/凭据失效</td>
+<td>登录已失效，请重新登录</td>
+<td><strong>重新登录</strong>：<code>/user.html</code> 登录视图（<code>POST /api/auth/login</code>）</td>
+<td>网关 401（token expired / invalid token）可补充「请检查密钥」，到 <code>#/keys</code> 核对；登录视图/API 见 §8</td>
+</tr>
+<tr>
+<td>403</td>
+<td>无权/被禁用</td>
+<td>无权执行此操作</td>
+<td>到 <code>#/permissions</code> 核对权限；需要协助走 <code>/user.html#/support</code> 提工单</td>
+<td>账号禁用场景由 detail 原文补充</td>
+</tr>
+<tr>
+<td>404</td>
+<td>资源不存在</td>
+<td>资源不存在或已被删除</td>
+<td>模型类到模型广场 <code>/market.html</code> 核对 Model ID；密钥类到 <code>#/keys</code></td>
+<td>他人 token 一律 404，不泄露存在性（auth.py:676-682）</td>
+</tr>
+<tr>
+<td>409</td>
+<td>状态冲突</td>
+<td>操作冲突，请刷新后重试</td>
+<td>通用动作（刷新当前页重试）；订单类到 <code>/cashier.html</code> 核对订单状态</td>
+<td>无专属「冲突处理」路由，如实标注为通用动作</td>
+</tr>
+<tr>
+<td>402</td>
+<td>费用/额度不足</td>
+<td>余额或额度不足，请充值后重试（{detail}）</td>
+<td><strong>去充值</strong>：收银台 <code>/cashier.html</code>（<code>POST /api/recharge</code>）；先用 <code>#/usage</code> 核对用量</td>
+<td>预扣不足、免费额度用尽、Playground 单次费用上限（E27）；免费额度用尽的口径见 <code>/faq.html</code> 与 <code>docs/usage-api.md</code> §计费口径三点补充</td>
+</tr>
+<tr>
+<td>422</td>
+<td>校验失败</td>
+<td>参数校验失败（{detail}）</td>
+<td>按 <code>{detail}</code> 修正参数后重试；排障参考 <code>/faq.html</code> 参数类条目</td>
+<td>FastAPI 数组 detail 由 <code>normalizeHttpError</code> 拼为 <code>loc.msg</code>；无专属路由，如实标注</td>
+</tr>
+<tr>
+<td>429</td>
+<td>限流</td>
+<td>操作过于频繁，请稍后再试</td>
+<td>查看 <code>/faq.html</code>「429 限流来自哪里」条目后退避重试</td>
+<td>管理登录与网关限流同口径</td>
+</tr>
+<tr>
+<td>500</td>
+<td>服务内部错误</td>
+<td>服务暂不可用，请稍后重试</td>
+<td>查看服务状态页 <code>/status.html</code>（<code>GET /api/status/summary</code>）；持续失败到 <code>/user.html#/support</code> 提工单</td>
+<td>从原「500/502」拆出，动作入口分别列</td>
+</tr>
+<tr>
+<td>502</td>
+<td>上游失败</td>
+<td>服务暂不可用，请稍后重试</td>
+<td>查看服务状态页 <code>/status.html</code>；持续失败到 <code>/user.html#/support</code> 提工单（附 <code>x-request-id</code>）</td>
+<td>从原「500/502」拆出；仅当后端确有该响应，不假设未出现的业务码</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>说明：动作链接均为「用户下一步可做什么」的导航，不改变后端 status/detail 语义，也不承诺任何未实现能力（如「后付费开通」「451 内容审核」等本平台无对应实现，不列入）。</p>
+</blockquote>
+<hr />
+<h2 id="3-router-status-detail">3. 真实错误明细表（router 原始 status + detail + 来源）</h2>
+<p>来源列均为 <code>da-hub/app/routers/</code> 下的文件；同名 detail 已合并来源，避免重复行。表中 <code>{...}</code> 为源码中的 f-string 动态片段，<strong>不是前端编造的固定值</strong>。</p>
+<h3 id="31-400-bad-request">3.1 400 Bad Request</h3>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>detail 原文</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>action 仅支持 approve/reject</code></td>
+<td><code>admin.py:2484</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>amount mismatch</code></td>
+<td><code>payment.py:293</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>body must be a JSON-RPC 2.0 object</code></td>
+<td><code>mcp.py:113</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>body 须为 {sources: [...]}</code></td>
+<td><code>admin.py:2146</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>budget_limit 不能为负</code></td>
+<td><code>admin.py:702</code>, <code>auth.py:806</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>days must be integer</code></td>
+<td><code>admin.py:2390</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>department not found</code></td>
+<td><code>dept.py:134</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>expired_at 必须是合法 ISO 时间</code></td>
+<td><code>admin.py:707</code>, <code>auth.py:691</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>expires_at 必须是 ISO 时间</code></td>
+<td><code>admin.py:2048</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>format 仅支持 json/csv</code></td>
+<td><code>usage.py:576</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>input is required</code></td>
+<td><code>gateway.py:858</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>invalid JSON body</code></td>
+<td><code>a2a.py:109</code>, <code>mcp.py:110</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>invalid json</code></td>
+<td><code>payment.py:273</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>invalid status for {code}: {st}</code></td>
+<td><code>admin.py:1528</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>model name exists</code></td>
+<td><code>admin.py:822</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>owner 用户不属于本租户</code></td>
+<td><code>admin.py:1050</code>, <code>admin.py:1088</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>parent department not found</code></td>
+<td><code>dept.py:80</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>payload 必须是合法 JSON 对象</code></td>
+<td><code>compliance.py:291</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>period 月份不合法</code></td>
+<td><code>usage.py:367</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>plan code exists</code></td>
+<td><code>admin.py:1976</code>, <code>admin.py:1999</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>quota 不能为负</code></td>
+<td><code>auth.py:808</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>statuses must be an object</code></td>
+<td><code>admin.py:1523</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>subject 与 payload 至少填一项</code></td>
+<td><code>compliance.py:287</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>table_overrides must be object</code></td>
+<td><code>admin.py:2394</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>tenant code exists</code></td>
+<td><code>admin.py:1200</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>unknown qualification code: {code}</code></td>
+<td><code>admin.py:1526</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>unsupported payment method</code></td>
+<td><code>payment.py:277</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>unsupported protocol</code></td>
+<td><code>mcp.py:207</code>, <code>mcp.py:239</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>until 必须晚于 since</code></td>
+<td><code>usage.py:261</code>, <code>usage.py:503</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>username exists</code></td>
+<td><code>admin.py:972</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>不支持的充值方式</code></td>
+<td><code>admin.py:1673</code>, <code>payment.py:234</code>, <code>payment.py:242</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>两步验证已启用</code></td>
+<td><code>auth.py:468</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>两步验证已启用，如需重置请先关闭</code></td>
+<td><code>auth.py:451</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>两步验证未启用</code></td>
+<td><code>auth.py:492</code>, <code>auth.py:504</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>主体名称不能为空</code></td>
+<td><code>auth.py:540</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>主体名称或证件号码过长</code></td>
+<td><code>auth.py:544</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>仅已支付订单可退款</code></td>
+<td><code>admin.py:1740</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>仅待支付订单可取消</code></td>
+<td><code>admin.py:1758</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>令牌已吊销，请重新创建</code></td>
+<td><code>auth.py:834</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>充值金额必须为正</code></td>
+<td><code>admin.py:1671</code>, <code>payment.py:232</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>实名审核进行中，请勿重复提交</code></td>
+<td><code>auth.py:580</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>未提供任何可更新字段</code></td>
+<td><code>trust.py:108</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>用户不属于本租户</code></td>
+<td><code>admin.py:1269</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>用户名已被使用</code></td>
+<td><code>auth.py:386</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>证件号码不能为空</code></td>
+<td><code>auth.py:542</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>该投递已成功，无需重试</code></td>
+<td><code>admin.py:1423</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>该类型实名已通过审核</code></td>
+<td><code>auth.py:582</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>该订单已取消/已退款，不可确认</code></td>
+<td><code>admin.py:1715</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>请先调用 /api/auth/2fa/setup 生成密钥</code></td>
+<td><code>auth.py:471</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>非法 request_type</code></td>
+<td><code>compliance.py:411</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>非法 status</code></td>
+<td><code>compliance.py:407</code>, <code>compliance.py:439</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>验证码错误，未启用</code></td>
+<td><code>auth.py:473</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>request_type 仅支持 &lt;PR_REQUEST_TYPES 拼接&gt;</code>（多行拼接）</td>
+<td><code>compliance.py:282-283</code>；取值定义 <code>app/models.py:587</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>str(e)</code>（泄露扫描/配置导入的动态异常文本，非固定文案）</td>
+<td><code>admin.py:1588</code>, <code>admin.py:1604</code>, <code>admin.py:2118</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-401-unauthorized">3.2 401 Unauthorized</h3>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>detail 原文</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>401</td>
+<td><code>Not authenticated</code></td>
+<td><code>auth.py:220</code>, <code>auth.py:223</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>invalid or disabled token</code></td>
+<td><code>gateway.py:219</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>missing bearer token</code></td>
+<td><code>gateway.py:562</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>token expired</code></td>
+<td><code>gateway.py:734</code>, <code>gateway.py:819</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>user disabled</code></td>
+<td><code>gateway.py:222</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>两步验证码错误</code></td>
+<td><code>auth.py:422</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>用户名或密码错误</code></td>
+<td><code>admin.py:387</code>, <code>auth.py:413</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>验证码错误</code></td>
+<td><code>auth.py:495</code>, <code>auth.py:507</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-403-forbidden">3.3 403 Forbidden</h3>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>detail 原文</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403</td>
+<td><code>a2a agent disabled</code></td>
+<td><code>a2a.py:44</code>, <code>a2a.py:120</code>, <code>a2a.py:200</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>ip not allowed</code></td>
+<td><code>gateway.py:732</code>, <code>gateway.py:822</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>mcp server disabled</code></td>
+<td><code>mcp.py:53</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>仅平台超管可操作</code></td>
+<td><code>admin.py:1174</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>当前处于内测阶段，注册暂未开放</code></td>
+<td><code>auth.py:383</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>无权访问该分销商</code></td>
+<td><code>admin.py:1066</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>账号已禁用</code></td>
+<td><code>admin.py:390</code>, <code>auth.py:416</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-404-not-found">3.4 404 Not Found</h3>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>detail 原文</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>404</td>
+<td><code>a2a agent not found</code></td>
+<td><code>a2a.py:118</code>, <code>a2a.py:198</code>, <code>a2a.py:259</code>, <code>a2a.py:286</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>channel not found</code></td>
+<td><code>admin.py:485</code>, <code>admin.py:508</code>, <code>admin.py:532</code>, <code>admin.py:546</code>, <code>admin.py:561</code>, <code>admin.py:585</code>, <code>admin.py:599</code>, <code>probe.py:109</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>department not found</code></td>
+<td><code>dept.py:97</code>, <code>dept.py:114</code>, <code>dept.py:187</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>distributor not found</code></td>
+<td><code>admin.py:1063</code>, <code>admin.py:1153</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>invoice not found</code></td>
+<td><code>admin.py:1161</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>kyc profile not found</code></td>
+<td><code>admin.py:761</code>, <code>admin.py:780</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>mcp server not found</code></td>
+<td><code>mcp.py:117</code>, <code>mcp.py:234</code>, <code>mcp.py:261</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>model not found</code></td>
+<td><code>admin.py:564</code>, <code>admin.py:588</code>, <code>admin.py:848</code>, <code>admin.py:865</code>, <code>gateway.py:740</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>order not found</code></td>
+<td><code>payment.py:150</code>, <code>payment.py:215</code>, <code>payment.py:286</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>plan not found</code></td>
+<td><code>admin.py:1995</code>, <code>admin.py:2018</code>, <code>admin.py:2038</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>project not found</code></td>
+<td><code>dept.py:150</code>, <code>dept.py:167</code>, <code>dept.py:178</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>request not found</code></td>
+<td><code>compliance.py:442</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>rule not found</code></td>
+<td><code>admin.py:896</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>settlement not found</code></td>
+<td><code>admin.py:2553</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>tenant not found</code></td>
+<td><code>admin.py:1214</code>, <code>admin.py:1227</code>, <code>admin.py:1239</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>token not found</code></td>
+<td><code>admin.py:1145</code>, <code>auth.py:681</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>trace not found</code></td>
+<td><code>observability.py:44</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>user not found</code></td>
+<td><code>admin.py:1137</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>webhook log not found</code></td>
+<td><code>admin.py:1421</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>webhook not found</code></td>
+<td><code>admin.py:1369</code>, <code>admin.py:1381</code>, <code>admin.py:1396</code>, <code>admin.py:1408</code>, <code>admin.py:1426</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>withdrawal not found</code></td>
+<td><code>admin.py:2568</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>充值订单不存在</code></td>
+<td><code>admin.py:1168</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>模型不存在</code></td>
+<td><code>usage.py:679</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>渠道不存在</code></td>
+<td><code>trust.py:84</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="35-402-409-422-429-502">3.5 402 / 409 / 422 / 429 / 502</h3>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>detail 原文</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>402</td>
+<td><code>playground_cost_cap_exceeded: 本次预估费用 {...} 元超过 Playground 单次费用上限 {...} 元（playground_cost_cap_cny）</code></td>
+<td><code>gateway.py</code> <code>_playground_cost_gate</code>（E27 T-P8-03 新增，行号随并行改动漂移）；仅约束携带 <code>X-Da-Playground-Billing: confirm</code> 标记的 /v1/* 计费请求，settings 键 <code>playground_cost_cap_cny</code> 配置非法时同闸门返回 403 <code>playground_cost_cap_invalid</code>（fail-closed）</td>
+</tr>
+<tr>
+<td>402</td>
+<td><code>free_quota_exhausted: 免费额度已用尽（剩余 {...}，本次预估 {...}）...</code></td>
+<td><code>gateway.py</code> <code>_check_and_reserve</code> 免费额度分支</td>
+</tr>
+<tr>
+<td>402</td>
+<td><code>insufficient quota: need {...}, have {...}</code></td>
+<td><code>gateway.py</code> <code>_check_and_reserve</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>a2a agent name exists</code></td>
+<td><code>a2a.py:233</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>mcp server name exists</code></td>
+<td><code>mcp.py:209</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>该订单已确认充值，请勿重复操作</code></td>
+<td><code>admin.py:1713</code></td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>sla_tier 取值 0-3（S0/S1/S2/S3）</code></td>
+<td><code>admin.py:465</code></td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>detail</code>（按 period 校验动态生成，非固定文案）</td>
+<td><code>usage.py</code> period 校验分支；当前工作区见 <code>HTTPException(status_code=422, detail=detail)</code></td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>rate limit exceeded</code></td>
+<td><code>gateway.py:737</code></td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>尝试过于频繁，请稍后再试</code></td>
+<td><code>admin.py:382</code></td>
+</tr>
+<tr>
+<td>502</td>
+<td><code>fetch agent card failed</code></td>
+<td><code>a2a.py:215</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="36-httpexception">3.6 非 HTTPException 的错误载荷（同样真实存在）</h3>
+<table>
+<thead>
+<tr>
+<th>载体</th>
+<th>code</th>
+<th>message / 语义</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SSE <code>da_error</code></td>
+<td>502</td>
+<td>上游失败/推流中断，<code>_sse_err(502, _err_text(last_err))</code></td>
+<td><code>gateway.py:271-275</code>（结构定义）、<code>gateway.py</code> 推流失败分支（如 <code>1192</code>、<code>1197</code>，行号随并行改动漂移）</td>
+</tr>
+<tr>
+<td>SSE <code>da_error</code></td>
+<td>422</td>
+<td><code>response blocked: ...</code>（输出检查点拦截）</td>
+<td><code>gateway.py</code> 推流输出守卫分支（如 <code>1167-1170</code>，行号随并行改动漂移）</td>
+</tr>
+<tr>
+<td>JSON-RPC</td>
+<td>-32603</td>
+<td><code>proxy failure</code> / 上游 err_msg</td>
+<td><code>mcp.py:147</code>, <code>mcp.py:156</code>, <code>a2a.py:156</code>, <code>a2a.py:165</code></td>
+</tr>
+<tr>
+<td>网关错误响应</td>
+<td>502</td>
+<td><code>type: da_error</code></td>
+<td><code>gateway.py</code> relay 错误响应构造（如 <code>911</code>、<code>1303</code>，行号随并行改动漂移）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>上表中带「行号随并行改动漂移」的条目为 E7/E9 其他泳道正在修改的 <code>gateway.py</code> 热点区域；code 与语义来自普查时真实源码，不给未知项补固定文案。</p>
+</blockquote>
+<h3 id="37-e31e33-2026-12-18">3.7 E31–E33 新增端点错误明细（2026-12-18 补录）</h3>
+<p>来源为 E31（prompt_version / share / wechat_login / analytics）与 E33（docs_qa）五个新 router 的真实源码；<code>detail</code> 为 JSON 对象时以 <code>{"code": ..., "message": ...}</code> 形式返回。这些能力默认关闭/fail-closed，未配置时触发的错误码是预期行为而非故障。</p>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>detail 原文 / code</th>
+<th>来源 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>缺少 name 查询参数</code></td>
+<td><code>prompt_version.py:173</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td>service 层 <code>ValueError</code> 动态文案（(name,version) 冲突、标签非法等）</td>
+<td><code>prompt_version.py:140</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td>时间窗校验动态文案（since/until 越界，上限 366 天）</td>
+<td><code>analytics.py:51</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>dimension 仅支持 day/model/key/detail</code></td>
+<td><code>analytics.py:163</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>E_WECHAT_STATE_INVALID</code>（<code>无效的登录状态</code>，state 一次性 5 分钟 TTL，重复使用同样 400）</td>
+<td><code>wechat_login.py:54</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>E_DOCS_QA_DISABLED</code>（文档 AI 问答未启用，<code>docs_qa_config</code> 默认空=关闭）</td>
+<td><code>docs_qa.py:50</code></td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>invalid share link: {...}</code>（HMAC 签名错/格式坏，常量时间比较）</td>
+<td><code>share.py:173</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>log not found</code>（不区分「不存在」与「非本人」，防枚举探测）</td>
+<td><code>share.py:154</code>、<code>share.py:176</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>E_DOCS_QA_NO_EVIDENCE</code>（文档检索零命中，不做无依据回答）</td>
+<td><code>docs_qa.py:50</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td>service 层 <code>LookupError</code> 动态文案 / <code>{name} 尚无当前生效版本</code></td>
+<td><code>prompt_version.py:142</code>、<code>prompt_version.py:176</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>Prompt 版本管理功能默认关闭：需在 settings 中将 e31_prompt_versions_enabled 置为 '1' 后使用</code></td>
+<td><code>prompt_version.py:129</code></td>
+</tr>
+<tr>
+<td>410</td>
+<td><code>share link expired</code>（分享 token 过 TTL，fail-closed）</td>
+<td><code>share.py:171</code></td>
+</tr>
+<tr>
+<td>501</td>
+<td><code>E_WECHAT_LOGIN_DISABLED</code>（<code>微信扫码登录未启用</code>，开关或凭据任一缺失统一 501，不泄露内部细节）</td>
+<td><code>wechat_login.py:28</code>（<code>_disabled_501</code>）、<code>wechat_login.py:41</code></td>
+</tr>
+<tr>
+<td>502</td>
+<td><code>E_WECHAT_UPSTREAM_ERROR</code>（上游失败，errcode/HTTP 细节不透出）</td>
+<td><code>wechat_login.py:61</code></td>
+</tr>
+<tr>
+<td>503</td>
+<td><code>share link unavailable: DA_SECRET/DA_SECRET_KEY not configured (fail-closed)</code></td>
+<td><code>share.py:148</code></td>
+</tr>
+<tr>
+<td>503</td>
+<td><code>E_DOCS_QA_UNAVAILABLE</code>（后端不可达/超时/非 200/缺 content）</td>
+<td><code>docs_qa.py:50</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4">4. 前端统一状态提示文案规范</h2>
+<p>实现位置：<code>da-hub/static/js/pages/ui.js</code>（<code>STATUS_PREFIX</code> / <code>statusText</code> / <code>toast</code>）。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>前缀</th>
+<th>Toast class</th>
+<th>使用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>成功</td>
+<td><code>成功：</code></td>
+<td><code>.toast--ok</code></td>
+<td>创建/轮换/吊销/复制成功</td>
+</tr>
+<tr>
+<td>失败</td>
+<td><code>失败：</code></td>
+<td><code>.toast--err</code></td>
+<td>请求失败、参数错误、权限不足</td>
+</tr>
+<tr>
+<td>警告</td>
+<td><code>注意：</code></td>
+<td><code>.toast--warn</code></td>
+<td>明文仅一次、未选密钥、待后端接入提示</td>
+</tr>
+<tr>
+<td>信息/中性</td>
+<td><code>提示：</code></td>
+<td>无（<code>.toast</code>）</td>
+<td>非阻断说明</td>
+</tr>
+</tbody>
+</table>
+<p>规则：
+1. 业务模块只传裸文案给 <code>toast(msg, type)</code>，前缀由 <code>statusText</code> 统一添加；已带前缀不重复添加。
+2. 对话框中的警示/成功说明同样经过 <code>statusText</code>，与 Toast 同口径。
+3. 服务端 <code>detail</code> 原文不得伪造为成功；失败时优先展示归一化 detail，缺失则用 status 兜底。
+4. 不引入内联 <code>style</code> / <code>script</code> / <code>onclick</code>；状态色只使用 <code>tokens.css</code> 既有变量。</p>
+<hr />
+<h2 id="5">5. 简繁英键值基线（仅错误码类别与状态提示）</h2>
+<p>实现位置：<code>static/js/pages/ui.js</code> 的 <code>STATUS_I18N</code> 与 <code>t(key, lang)</code>；缺失键返回 key 本身，不编造译文。<strong>不是全站 i18n</strong>（全站属 T-P19-11，本批次不越界）。</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>zh-Hans</th>
+<th>zh-Hant</th>
+<th>en</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>success</code></td>
+<td>成功</td>
+<td>成功</td>
+<td>Success</td>
+</tr>
+<tr>
+<td><code>failure</code></td>
+<td>失败</td>
+<td>失敗</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td><code>warning</code></td>
+<td>注意</td>
+<td>注意</td>
+<td>Warning</td>
+</tr>
+<tr>
+<td><code>info</code></td>
+<td>提示</td>
+<td>提示</td>
+<td>Notice</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>网络异常，请检查连接后重试</td>
+<td>網路異常，請檢查連線後重試</td>
+<td>Network error. Check your connection and retry.</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>请求超时，请稍后重试</td>
+<td>請求逾時，請稍後重試</td>
+<td>Request timed out. Please retry later.</td>
+</tr>
+<tr>
+<td><code>http_error</code></td>
+<td>请求失败</td>
+<td>要求失敗</td>
+<td>Request failed</td>
+</tr>
+<tr>
+<td><code>validation</code></td>
+<td>参数校验失败</td>
+<td>參數驗證失敗</td>
+<td>Invalid parameters</td>
+</tr>
+<tr>
+<td><code>unauthorized</code></td>
+<td>登录已失效，请重新登录</td>
+<td>登入已失效，請重新登入</td>
+<td>Session expired. Please sign in again.</td>
+</tr>
+<tr>
+<td><code>forbidden</code></td>
+<td>无权执行此操作</td>
+<td>無權執行此操作</td>
+<td>You do not have permission to do this.</td>
+</tr>
+<tr>
+<td><code>not_found</code></td>
+<td>资源不存在或已被删除</td>
+<td>資源不存在或已刪除</td>
+<td>The resource does not exist or was removed.</td>
+</tr>
+<tr>
+<td><code>rate_limited</code></td>
+<td>操作过于频繁，请稍后再试</td>
+<td>操作過於頻繁，請稍後再試</td>
+<td>Too many attempts. Please retry later.</td>
+</tr>
+<tr>
+<td><code>pending_backend</code></td>
+<td>待后端接入</td>
+<td>待後端接入</td>
+<td>Pending backend integration</td>
+</tr>
+<tr>
+<td><code>active</code></td>
+<td>生效中</td>
+<td>生效中</td>
+<td>Active</td>
+</tr>
+<tr>
+<td><code>expiring</code></td>
+<td>即将过期</td>
+<td>即將過期</td>
+<td>Expiring soon</td>
+</tr>
+<tr>
+<td><code>expired</code></td>
+<td>已过期</td>
+<td>已過期</td>
+<td>Expired</td>
+</tr>
+<tr>
+<td><code>revoked</code></td>
+<td>已吊销</td>
+<td>已吊銷</td>
+<td>Revoked</td>
+</tr>
+<tr>
+<td><code>key_created</code></td>
+<td>密钥已创建</td>
+<td>金鑰已建立</td>
+<td>Key created</td>
+</tr>
+<tr>
+<td><code>key_rotated</code></td>
+<td>密钥已轮换</td>
+<td>金鑰已輪替</td>
+<td>Key rotated</td>
+</tr>
+<tr>
+<td><code>key_revoked</code></td>
+<td>密钥已吊销</td>
+<td>金鑰已吊銷</td>
+<td>Key revoked</td>
+</tr>
+<tr>
+<td><code>copied</code></td>
+<td>已复制到剪贴板</td>
+<td>已複製到剪貼簿</td>
+<td>Copied to clipboard</td>
+</tr>
+<tr>
+<td><code>copy_failed</code></td>
+<td>复制失败，请手动选择复制</td>
+<td>複製失敗，請手動選取複製</td>
+<td>Copy failed. Please copy manually.</td>
+</tr>
+<tr>
+<td><code>leak_notice</code></td>
+<td>用户侧泄露命中已可查询；可先轮换疑似泄露密钥</td>
+<td>使用者端洩漏命中已可查詢；可先輪替疑似洩漏金鑰</td>
+<td>User-side leak-hit lookup is available; rotate the suspected key first.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6">6. 时区 / 币种 / 千分位工具基线</h2>
+<p>已存在于 <code>static/js/core/format.js</code>，本批次<strong>未改动 core</strong>，仅复用并在页面统一口径：</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>口径</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>formatNumber</code></td>
+<td><code>zh-CN</code> 千分位，非法输入回退 <code>0</code></td>
+<td><code>static/js/core/format.js:25-29</code></td>
+</tr>
+<tr>
+<td><code>formatMoney</code></td>
+<td><code>¥</code> + 千分位 + 可指定小数位（0-8）</td>
+<td><code>static/js/core/format.js:37-46</code></td>
+</tr>
+<tr>
+<td><code>formatTokens</code></td>
+<td>K/M/B 缩写或 <code>full</code> 完整千分位</td>
+<td><code>static/js/core/format.js:54-69</code></td>
+</tr>
+<tr>
+<td><code>formatDateTime</code></td>
+<td>本地时区 <code>YYYY-MM-DD HH:mm:ss</code>；无时区 ISO 按服务端 UTC 处理</td>
+<td><code>static/js/core/format.js:71-113</code></td>
+</tr>
+</tbody>
+</table>
+<p>页面侧新增的 <code>localDatetimeAfterSeconds</code> / <code>localToUtcIso</code> 位于 <code>static/js/pages/ui.js</code>，用于把本地 <code>datetime-local</code> 值转换为后端既有 <code>expired_at</code> 口径（UTC ISO 字符串），不另建时间工具。</p>
+<hr />
+<h2 id="7">7. 诚实边界</h2>
+<ul>
+<li>本文只汇总已存在的错误；<strong>没有</strong>为尚未落地的能力编造错误码或端点；用户侧泄露命中查询已由 <code>GET /api/me/security/leak-hits</code> 落地（见本节第 3 条）。</li>
+<li>临时 Key：后端 T-P18-04 原生能力<strong>已落地</strong>——<code>Token.issue_temporary_key</code>（<code>app/models.py:192</code>）签发，<code>key_kind=temporary</code>、<code>ttl_seconds</code> 服务端钳制 1..1800（<code>app/routers/auth.py:734/795/873</code>）。不再是「待后端接入」占位。</li>
+<li>泄露检测：<code>/api/admin/security/leak-hits</code> 与 <code>/api/admin/tokens/{id}/rotate</code> 仅管理员；用户侧一键轮换复用 <code>/api/me/tokens/{id}/rotate</code>；<strong>用户侧命中查询已接通</strong>：<code>GET /api/me/security/leak-hits</code>（完整路径，依赖 <code>/api/auth/login</code> 会话，401 未登录），只返回本人 <code>hits</code>/<code>notifications</code>（<code>token_id</code>/<code>key_prefix</code>/<code>matched_by</code>/<code>action</code>/<code>created_at</code> 等脱敏字段，无 username、无 Key 明文），并附 <code>note</code>。诚实边界：平台无邮件/短信通道（站内通知 <code>emailed=false</code>），<code>prefix_heuristic</code> 命中仅为线索、需用 <code>sample_keys</code> 取证复核，外网抓取未实现、检测仅覆盖本地语料。</li>
+<li>全站 i18n 框架 T-P19-11 <strong>已落地</strong>（<code>static/js/pages/i18n.js</code>，复用 ui.js 的 <code>STATUS_I18N</code>）；本文 §5 三语言键值仍只覆盖错误类别与状态提示，不扩写为全站译文。</li>
+</ul>
+<hr />
+<h2 id="8-e30-92026-12-14">8. 动作链接证据（E30 建议#9，2026-12-14）</h2>
+<p>下表逐条给出 §2「用户动作入口」列所依赖的<strong>真实路径</strong>证据。核对口径：前端页面由静态托管在根路径提供，API 路径来自 router 装饰器。<strong>只写存在项；无对应能力的动作不写。</strong></p>
+<table>
+<thead>
+<tr>
+<th>§2 status / 动作</th>
+<th>真实路径</th>
+<th>证据 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400/422/429 排障 → FAQ</td>
+<td><code>/faq.html</code></td>
+<td><code>da-hub/static/faq.html:49</code>（401 条）、<code>:62</code>（402 insufficient quota）、<code>:74</code>（free_quota_exhausted）、<code>:86</code>（403）、<code>:98</code>（429）、<code>:110</code>（400）、<code>:122</code>（404）；静态托管 <code>da-hub/app/main.py:417</code></td>
+</tr>
+<tr>
+<td>401 重新登录 → 登录视图</td>
+<td><code>/user.html</code> 登录视图（<code>#loginView</code>）</td>
+<td><code>da-hub/static/user.html:21-39</code>；静态托管 <code>da-hub/app/main.py:417</code></td>
+</tr>
+<tr>
+<td>401/402/403 登录 API</td>
+<td><code>POST /api/auth/login</code></td>
+<td><code>da-hub/app/routers/auth.py:401</code></td>
+</tr>
+<tr>
+<td>403/500/502 提工单/客服 → 工单与举报页</td>
+<td><code>/user.html#/support</code></td>
+<td>路由 <code>da-hub/static/user.html:67</code>、<code>da-hub/static/js/pages/app.js:9</code>；提交 API <code>POST /api/me/complaints</code> 见 <code>da-hub/static/js/pages/support.js:8,283</code>、<code>da-hub/app/routers/compliance.py:718</code></td>
+</tr>
+<tr>
+<td>403 权限核对</td>
+<td><code>#/permissions</code></td>
+<td><code>da-hub/static/user.html:64</code>、<code>da-hub/static/js/pages/app.js:9</code></td>
+</tr>
+<tr>
+<td>404 模型核对 → 模型广场</td>
+<td><code>/market.html</code></td>
+<td>文件存在 <code>da-hub/static/market.html</code>；静态托管 <code>da-hub/app/main.py:417</code></td>
+</tr>
+<tr>
+<td>401/404 密钥核对 → 我的密钥</td>
+<td><code>#/keys</code></td>
+<td><code>da-hub/static/user.html:55</code>、<code>da-hub/static/js/pages/app.js:9</code>；API <code>GET /api/me/tokens</code> 见 <code>da-hub/app/routers/auth.py:850</code></td>
+</tr>
+<tr>
+<td>402/409 去充值/核对订单 → 收银台</td>
+<td><code>/cashier.html</code></td>
+<td>文件存在 <code>da-hub/static/cashier.html</code>；登录引导 <code>da-hub/static/cashier.html:206</code>；充值 API <code>POST /api/recharge</code> 见 <code>da-hub/app/routers/payment.py:237</code></td>
+</tr>
+<tr>
+<td>402 用量核对 → 用量明细</td>
+<td><code>#/usage</code></td>
+<td><code>da-hub/static/user.html:56</code>、<code>da-hub/static/js/pages/app.js:9</code>；API <code>GET /api/me/usage</code> 见 <code>da-hub/app/routers/usage.py:227</code></td>
+</tr>
+<tr>
+<td>500/502 服务状态 → 状态页</td>
+<td><code>/status.html</code></td>
+<td>文件存在 <code>da-hub/static/status.html</code>；数据源 <code>GET /api/status/summary</code> 见 <code>da-hub/static/status.html:151</code>、<code>da-hub/app/routers/status.py:4</code></td>
+</tr>
+<tr>
+<td>409/422 通用动作</td>
+<td>刷新/按 detail 修正</td>
+<td>无专属路由，如实标注为通用动作（见 §2 备注），不杜撰跳转地址</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>诚实边界：本平台<strong>没有</strong>「后付费开通」「451 内容审核拦截」「专属冲突处理页」等能力/路由，故动作链接不含这些跳转；表中所有 <code>.html</code> 与 <code>#/xxx</code> 均已在上表给出存在性证据。E30 建议#9 对标条目中出现的 451/503 属友商口径，本平台对应的真实能力边界见 <code>docs/developer-portal/errors.html</code> 与本文 §3.5。</p>
+</blockquote></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
