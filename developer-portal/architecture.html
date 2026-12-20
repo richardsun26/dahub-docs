@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>架构说明 · DA-Hub 开发者门户</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; color: #1f2328; line-height: 1.7; }
+  header { background: #0b2545; color: #fff; padding: 24px 32px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  nav { background: #13315c; padding: 8px 32px; }
+  nav a { color: #d9e2ec; text-decoration: none; margin-right: 20px; font-size: 14px; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; margin-top: 40px; font-size: 20px; }
+  pre { background: #0d1117; color: #e6edf3; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+  code { background: #f0f2f5; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  .note { background: #f6f8fa; border-left: 4px solid #13315c; padding: 10px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><h1>架构说明</h1></header>
+<nav>
+  <a href="index.html">Quick Start</a>
+  <a href="capabilities.html">能力索引</a>
+  <a href="errors.html">错误码</a>
+  <a href="architecture.html">架构说明</a>
+  <a href="../openapi.json">OpenAPI</a>
+  <a href="../dev-docs-guide.html">文档导航</a>
+</nav>
+<main>
+
+<p>DA-Hub 是单进程 FastAPI 应用（<code>da-hub/app/main.py</code> 的 <code>create_app()</code>），对外提供 OpenAI / Anthropic 兼容的模型中转网关、管理端 API、模型市场与 Agent 代理（MCP / A2A）。下面为请求主链路（ASCII 图，纯静态无外部依赖）：</p>
+
+<pre><code>                     ┌─────────────────────────── 客户端 ───────────────────────────┐
+                     │  OpenAI SDK / Anthropic SDK / curl / Web 控制台(static/)      │
+                     └──────────────────────────────┬───────────────────────────────┘
+                                                    │ HTTPS
+                                          ┌─────────▼─────────┐
+                                          │  nginx（反代/静态） │   ← 部署见《高可用部署手册》
+                                          └─────────┬─────────┘
+                                                    │
+┌───────────────────────────────────────────────────▼─────────────────────────────────────────────────┐
+│ FastAPI (da-hub/app/main.py)                                                                        │
+│                                                                                                     │
+│  安全中间件 _security_middleware                                                                     │
+│    ① 扫描路径/可疑 UA 拦截(403) ② 请求体上限(413) ③ 全局 IP 限流(429, Retry-After)                     │
+│    ④ request_id / trace_id ⑤ 安全响应头 + CSP ⑥ Prometheus 指标 ⑦ JSON 访问日志                       │
+│                                                                                                     │
+│  路由层（app/routers/，16 个 router 模块、165 条路径 / 199 个操作，与 docs/openapi.json 同源）          │
+│    gateway  /v1/chat/completions /v1/messages /v1/embeddings /v1/models                             │
+│    admin    /api/admin/*（租户、用户、令牌、渠道、模型、计费、Webhook、发票…）                          │
+│    auth     /api/auth/*（注册/登录/2FA/KYC）   me_router /api/me/*（自助令牌/用量/提现）               │
+│    payment  /api/recharge /api/pay/{method}/callback                                                │
+│    dashboard /api/admin/dashboard/realtime   observability /api/admin/observability/*               │
+│    market   /api/market/*                    dept / 部门与项目配额                                   │
+│    mcp      /v1/mcp/{server_name}            a2a /v1/a2a/{agent_name}（JSON-RPC 2.0）               │
+│    usage    /api/me/*（用量聚合/明细/导出）    compliance /api/compliance/*（个人信息权利/举报）        │
+│    trust /api/trust/*  status /api/status/*   probe /api/admin/probe/*（渠道探测）                    │
+│                                                                                                     │
+│  网关请求链路（gateway._preflight → relay）                                                          │
+│    鉴权(Bearer/x-api-key) → 部门配额门禁 → 模型白名单(Key+套餐) → Prompt 守卫                          │
+│    → IP 白名单 → 有效期 → 限流 → 模型解析 → SLA 分层(x-sla) → 剔除熔断渠道                            │
+│    → 智能路由(可选) → 额度预扣(402) → 上游转发(重试+熔断) → 计费结算 → 可观测回填                      │
+└───────┬──────────────┬──────────────┬──────────────┬────────────────────┬──────────────────────────┘
+        │              │              │              │                    │
+   ┌────▼────┐   ┌─────▼─────┐  ┌─────▼─────┐  ┌────▼─────┐      ┌──────▼──────┐
+   │ 业务库   │   │ 状态后端   │  │ 密钥保险库 │  │ 上游渠道  │      │ 可观测栈     │
+   │ SQLite/ │   │ memory/   │  │ vault.py  │  │ 各厂商    │      │ /metrics    │
+   │ PG      │   │ Redis     │  │ 主密钥加密 │  │ API Key  │      │ OTLP Trace  │
+   └─────────┘   └───────────┘  └───────────┘  └──────────┘      │ JSON 日志    │
+                                                                  └─────────────┘</code></pre>
+
+<h2>核心模块（app/ 下，全部与当前代码一致）</h2>
+<table>
+  <tr><th>模块</th><th>职责</th></tr>
+  <tr><td><code>main.py</code></td><td>应用工厂、安全中间件、CORS、/healthz /readyz /metrics、静态控制台托管</td></tr>
+  <tr><td><code>routers/</code></td><td>当前 <code>app/main.py</code> 有 24 处 <code>app.include_router()</code>（含 E28 的 seats、E31 的 analytics/prompt_version/share/wechat_login 与 E33 的 docs_qa；status 含 public/admin 两路由）；路径与操作总数以 <code>docs/openapi.json</code> 为准（当前 234 paths / 278 ops）。<strong>这些数字由测试从源码与 openapi.json 同源校验（E47-M1），新增路由后须重跑 <code>tools/export_openapi.py</code> 并同步本行。</strong></td></tr>
+  <tr><td><code>relay.py</code></td><td>上游转发：重试、熔断、流式（SSE）透传</td></tr>
+  <tr><td><code>routing.py</code></td><td>渠道候选、健康评分、智能动态路由、SLA 分层过滤</td></tr>
+  <tr><td><code>billing.py / pricing.py</code></td><td>Token 计量、按模型价格计费、订阅套餐扣费</td></tr>
+  <tr><td><code>services/quota.py / dept_quota.py</code></td><td>钱包余额、预扣结算；部门/项目多级配额软门禁</td></tr>
+  <tr><td><code>vault.py</code></td><td>上游 API Key 主密钥加密保险库（支持轮换重加密）</td></tr>
+  <tr><td><code>defense.py / security.py / prompt_guard.py</code></td><td>限流、扫描特征拦截、可信代理 IP 解析、Prompt 守卫</td></tr>
+  <tr><td><code>payment.py</code></td><td>充值订单与支付回调（对账金额校验）</td></tr>
+  <tr><td><code>metrics.py / trace.py / otlp.py / json_log.py</code></td><td>Prometheus 指标、分布式追踪、OTLP 导出、结构化 JSON 日志</td></tr>
+  <tr><td><code>probe.py / keyrotate.py / audit_chain.py</code></td><td>渠道主动探测、密钥轮换、审计链</td></tr>
+</table>
+
+<h2>运行时环境变量（常用）</h2>
+<table>
+  <tr><th>变量</th><th>说明</th></tr>
+  <tr><td><code>DA_SECRET</code></td><td>会话/密钥派生主密钥，生产必配（未配置且未显式放行时拒绝启动）</td></tr>
+  <tr><td><code>DA_MASTER_KEY</code></td><td>密钥保险库主密钥（推荐独立于 DA_SECRET）</td></tr>
+  <tr><td><code>DA_DB / DA_DATABASE_URL</code></td><td>SQLite 路径 / PostgreSQL 连接串</td></tr>
+  <tr><td><code>DA_GW_RPM / DA_ADMIN_RPM</code></td><td>网关与管理端全局每分钟请求上限（默认 600 / 120）</td></tr>
+  <tr><td><code>DA_MAX_BODY_MB</code></td><td>请求体上限（默认 8MB）</td></tr>
+  <tr><td><code>DA_STATE_BACKEND</code></td><td>状态后端：memory / redis</td></tr>
+  <tr><td><code>DA_SMART_ROUTING</code></td><td>智能动态路由开关（默认关闭）</td></tr>
+  <tr><td><code>DA_OTLP_ENDPOINT</code></td><td>OTLP Trace 导出端点（默认关闭）</td></tr>
+</table>
+
+<h2>相关文档</h2>
+<ul>
+  <li><a href="../高可用部署手册.html">高可用部署手册</a> —— 生产部署、nginx、双活</li>
+  <li><a href="../ha-runbook.html">ha-runbook</a> —— 故障演练与运维手册</li>
+  <li><a href="../key-rotation.html">key-rotation</a> —— 平台与上游密钥轮换流程</li>
+  <li><a href="../sse-loadtest.html">sse-loadtest</a> —— 流式压测方法</li>
+  <li><a href="../../da-hub/docs/B系列合规行动清单.html">B 系列合规行动清单</a>（位于 da-hub/docs/）</li>
+  <li><a href="../openapi.json">openapi.json</a> —— 由 <code>tools/export_openapi.py</code> 从代码同源导出（OpenAPI 3.1）</li>
+</ul>
+
+<div class="note">诚实边界：上图为当前代码实现的静态描述；控制台前端硬化（P6）、模型广场（P2）、账单中心（P3）等仍在迭代中，见根目录 <code>04B_多Agent推进看板</code> 的任务状态。</div>
+
+</main>
+</body>
+</html>
