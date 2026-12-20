@@ -1,0 +1,51 @@
+# DA-Hub Token 中转站 —— 文档索引（llms.txt）
+
+> 面向 AI 爬虫 / 编码 agent 的站点索引，遵循 llmstxt 约定：`#` 为项目名，`>` 为概述，随后按主题分组列出「真实存在」的文档路径与一句话说明。所有链接均为本仓库内已核实存在的相对路径；不存在的能力/页面不列入。核对时点：HEAD b078377，2026-12-14。
+>
+> DA-Hub 是 OpenAI / Anthropic 兼容的大模型 API 中转网关：统一 Key、模型广场、用量账单、密钥自助、路由降级与可观测。文档与代码同源；若文档与代码冲突，以 `da-hub/app/` 代码为准。
+
+## 开发者入口（先读这里）
+
+- [开发者门户 Quick Start](developer-portal/index.html)：四步接入（建 Key → 定 Base URL → 查 Model ID → 发首个请求），含 OpenAI/Anthropic 两种调用示例。
+- [平台能力索引](developer-portal/capabilities.html)：E31–E33 新端点（Prompt 版本/分析聚合/MCP/日志分享/微信预留/声明式降级/文档 AI 问答）与默认关闭边界。
+- [错误码表](developer-portal/errors.html)：真实返回的 HTTP 状态码与响应体格式，附排障建议。
+- [架构说明](developer-portal/architecture.html)：模块组成与请求链路。
+- [开发文档导航（Diátaxis 四分法）](dev-docs-guide.md)：以用户旅程为中心的文档索引 + 中英版本现状说明。
+- [OpenAPI 规范（openapi.json）](openapi.json)：全部 REST 端点的机器可读契约（由代码生成）。
+
+## API 参考
+
+- [模型广场 API](market-api.md)：`/api/market/models`、`/pricing`、`/{name}`、`/leaderboard`、`/code-sample` 的筛选/排序/计费口径与同源声明。
+- [用户侧用量 API](usage-api.md)：`/api/me/usage`、`/api/me/bills`、`/invoices` 的筛选、导出、计费口径三点补充与「近实时用量 vs 财务结算」边界。
+- [错误码与文案基线](error-codes-and-copy-baseline.md)：真实 status/detail 汇总、前端归一化码、统一文案与「动作链接」（E30 建议#9）。
+
+## 接入与运维指南
+
+- [密钥轮换](key-rotation.md)：Key 轮换流程与即时生效口径。
+- [SSE 压测](sse-loadtest.md)：流式响应压测方法与结果。
+- [SSE 流式运维](sse-streaming-ops.md)：流式响应的运维注意事项。
+- [高可用部署手册](高可用部署手册.md) / [HA Runbook](ha-runbook.md)：部署拓扑与故障处置。
+- [工具兼容矩阵](tool-compat-matrix.md)：各客户端/SDK 的兼容与接入状态。
+- [模型下线迁移 SOP](model-deprecation-migration-sop.md)：模型生命周期三态与迁移步骤。
+
+## 参考与合规
+
+- [服务等级协议（SLA）](sla.md)：可用性口径与观测。
+- [退款政策](refund-policy.md)：退款规则与流程。
+- [数据目录](data-catalog.md)：数据实体、字段与留存口径。
+- [隐私声明审计](privacy-claim-audit.md)：平台数据/内容处理声明与代码事实对照。
+- [发票与税务合规](invoice-tax-compliance.md)：发票类型与开票口径。
+- [商业合规检查清单](commercial-compliance-checklist.md)：上线合规项清单。
+- [API 服务协议](20-Token中转站API服务协议.md) / [后付费版协议](21-Token中转站API服务协议（后付费版）.md)：服务条款（后付费版为条款文本，代码尚无后付费计费形态，见 usage-api.md）。
+- [FinOps 可观测看板](grafana_llm_finops.md)：Grafana 看板与指标口径。
+- [Agent 安全 AG-BOM](agent-safety-agbom.md)：AI agent 安全能力与边界。
+
+## 语言版本现状（诚实标注）
+
+- 现有 `developer-portal/` 四页均为 `zh-CN`（`<html lang="zh-CN">`），**英文版本规划中，尚未提供**；本 llms.txt 与 `dev-docs-guide.md` 也仅为中文。不虚构 en 路径。
+
+## 证据
+
+- 上述 `developer-portal/*.html` 语言属性：`docs/developer-portal/{index,errors,architecture}.html:2`（均为 `lang="zh-CN"`）。
+- 所有列出的 `.md` / `.json` 路径在 `docs/` 下经 existence 校验存在（核对时点 2026-12-14）。
+- 各文档内容口径以对应目录下的源码/文档为准；本文件仅做索引，不复制事实断言。
