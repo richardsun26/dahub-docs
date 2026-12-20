@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · 协议与合规</nav>
+<article class="doc"><h1 id="pia">个人信息保护影响评估（PIA）模板与首次评估记录</h1>
+<blockquote>
+<p>依据：整改方案 §14 第 11 条（个人信息最小化、定期 PIA）、T-P10-05（目录更新机制；定期影响评估，交付物 <code>docs/*</code>）。
+关联：<code>docs/data-catalog.md</code>（重要数据目录 v1.0）、<code>da-hub/COMPLIANCE_OPS.md</code>、<code>docs/合规技术就绪证据.md</code>。
+版本：v1.1（2026-12-10，含首次评估记录 + PIA-04/05 状态复核）· 维护人：合规负责人（待任命，暂由平台管理员兼任）</p>
+</blockquote>
+<h2 id="1-pia">1. 何时做 PIA（触发条件）</h2>
+<p>任一满足即启动一次 PIA（可复用本模板）：</p>
+<ol>
+<li><strong>新增数据处理场景</strong>：新增个人信息采集字段、新增数据用途、新增对外提供/委托处理/共同处理关系。</li>
+<li><strong>新出网/跨境链路</strong>：新增境外上游渠道类型、新增第三方代理端点、新增用户数据外发功能（Webhook 新事件、归档到外部存储等）。</li>
+<li><strong>处理方式重大变化</strong>：从「不落库」改为落库、新增语义缓存/内容留档类功能、留存期限调整。</li>
+<li><strong>高风险处理活动</strong>：自动化决策、用户画像、向第三方转让个人信息。</li>
+<li><strong>监管/事件驱动</strong>：监管问询、数据泄露事件（48 小时内复核）。</li>
+<li><strong>定期</strong>：每年至少一次全量再评估；重要数据目录更新（<code>docs/data-catalog.md</code> §4 触发项）时同步评估受影响条目。</li>
+</ol>
+<h2 id="2-pia">2. PIA 模板</h2>
+<p>对每个处理场景复制一份本节填写：</p>
+<h3 id="pia-">PIA-[编号] [场景名称]</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>填写内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>处理场景描述</td>
+<td>做什么、为谁处理</td>
+</tr>
+<tr>
+<td>涉及数据项</td>
+<td>引用 <code>data-catalog.md</code> 条目编号（D1–D8）</td>
+</tr>
+<tr>
+<td>处理者角色</td>
+<td>独立处理者 / 受托处理者（本平台对对话内容属<strong>受托处理</strong>）</td>
+</tr>
+<tr>
+<td>合法性基础</td>
+<td>同意 / 合同必需 / 法定义务（个保法 §13 口径）</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td>境内 / 跨境（如实标注目的地与上游，不做承诺）</td>
+</tr>
+<tr>
+<td>最小必要评估</td>
+<td>采集范围是否最小化；超出部分如何削减</td>
+</tr>
+<tr>
+<td>风险点 R1..Rn</td>
+<td>逐条列出（对个人权益影响：泄露/滥用/无法删除/自动化决策）</td>
+</tr>
+<tr>
+<td>已有缓解措施</td>
+<td>引用代码/文档证据（如 <code>app/vault.py</code>、<code>app/audit_chain.py</code>）</td>
+</tr>
+<tr>
+<td>待实施缓解措施</td>
+<td>明确归属任务编号（如 T-P10-01/02）</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td>缓解后仍存在的风险，如实列出，<strong>无定论的标「待评估」</strong></td>
+</tr>
+<tr>
+<td>结论</td>
+<td>可继续处理 / 需整改后处理 / 需补充评估（标「待评估」）</td>
+</tr>
+<tr>
+<td>评估人 / 日期</td>
+<td>签名与日期</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-2026-12-09-data-catalog-v10">3. 首次评估记录（2026-12-09，基于 data-catalog v1.0）</h2>
+<p>评估范围：当前架构全部 8 个数据项、5 条出网路径。评估方法：代码事实核对（<code>models.py</code> / <code>routers/gateway.py</code> / <code>cache.py</code> / <code>vault.py</code> / <code>audit_chain.py</code>）+ 文档口径核对。</p>
+<h3 id="pia-01-llm">PIA-01 LLM 网关转发（对话内容受托处理 + 跨境传输）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D4（对话内容，敏感个人信息）；D3（渠道凭证，随请求出境）</td>
+</tr>
+<tr>
+<td>处理者角色</td>
+<td><strong>受托处理</strong>（用户指示下转发至其选定/管理员配置的模型上游）</td>
+</tr>
+<tr>
+<td>合法性基础</td>
+<td>合同必需（服务协议 §「数据处理」）+ 用户对内容的选择控制</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td><strong>跨境</strong>：<code>channels.base_url</code> 可配境外上游（OpenAI/Anthropic 等，<code>models.py:98-116</code>）；上游侧留存策略<strong>无法核实（待评估）</strong></td>
+</tr>
+<tr>
+<td>最小必要评估</td>
+<td>平台不落库请求体（<code>logs</code> 表无 message 字段，<code>models.py:206-236</code>）——技术侧已最小化；<strong>用户级 <code>data_policy</code> 路由层约束已技术就绪</strong>（T-P7-06/T-P18-03/T-P18-18），但总闸默认关闭、需运维开启，尚不能默认强制「不出境」选择；上游驻留不可核实，不承诺数据不出境</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 对话内容出境后在上游留存/被用于训练，平台不可控；R2 用户误将敏感个人信息写入 prompt；R3 用户无知情路径确认某模型是否出境</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>输入/输出双端内容审核默认开启（<code>app/prompt_guard.py</code>，T-P14-01）；渠道健康与真伪探针（<code>app/probe.py</code>）；请求体不落日志</td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>用户级 <code>data_policy</code> 路由层强制（T-P7-06/T-P18-03/T-P18-18 已技术就绪，<strong>总闸默认关闭、待运维开启</strong>）；境内/境外渠道对外打标签（P7）；运维开启并复评前<strong>不得对外宣传「数据不出境」</strong></td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td>上游留存不可控（合同层面缓解，依赖 B5 签约条款）；路由层约束技术就绪但总闸默认关闭、需运维开启——<strong>待评估（运维开启后复评）</strong>；上游驻留不可核实，不承诺数据不出境</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>技术侧可继续处理；对外承诺边界待 P7 落地后<strong>待评估</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="pia-02">PIA-02 账号与令牌管理</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D1、D2</td>
+</tr>
+<tr>
+<td>合法性基础</td>
+<td>合同必需</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td>境内</td>
+</tr>
+<tr>
+<td>最小必要评估</td>
+<td>仅采集用户名/口令，无邮箱/手机/实名字段——满足最小化</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 口令弱/撞库；R2 令牌泄露盗刷</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>口令哈希存储；登录失败锁定 + 会话 TTL（<code>app/session_store.py</code>、<code>app/defense.py</code>）；令牌仅存哈希 + IP 白名单 + 限速（<code>models.py:72-95</code>）</td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>无新增（P8 用户中心增强另议）</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td>撞库残余风险（低）</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>可继续处理</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pia-03">PIA-03 计费、账单与财务记录</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D5（含发票抬头/税号）、D8</td>
+</tr>
+<tr>
+<td>合法性基础</td>
+<td>合同必需 + 法定义务（税务、对账）</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td>境内（支付渠道回调境内）</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 交易记录关联画像；R2 财务表被越权读取（跨租户）</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>租户行级隔离<strong>已补全</strong>（PROGRESS §6.20 ④/§D；<code>da-hub/tests/test_tenant_row_security.py</code> 10 例跨租户读写删 + root 豁免、<code>tests/test_tenant_isolation.py</code>）。主数据读路径（User/Distributor/Invoice/RechargeOrder/Token/MCPServer/A2AAgent/Department/Project/Log）已由 <code>apply_tenant()</code>（dept/mcp/a2a 等）与 <code>admin.py</code> 归属 helper（<code>_tenant_of</code>/<code>_user_in_tenant</code>、<code>_assert_user_owned</code>/<code>_get_*_owned</code>/<code>_settlement_*</code>）组合收口，<code>/api/me/*</code> 走 <code>user.id</code> 自作用域、growth.py 走 <code>_scope</code>；root（tenant_id=0）看全部为设计意图；额度流水带 balance_after 可对账</td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>主数据读路径无待叠加项；窄面②（沙箱审核列表）已于 E25 收口；窄面①（AuditLog 平台审计视图）非旧记录点名的 <code>tenant_id</code> 模型集合，按其平台审计定位保留并如实标注，不宣称租户级隔离覆盖该视图</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td>主数据行级隔离已全覆盖，一项窄面如实标注：<code>AuditLog</code>（<code>models.py:380-387</code> 无 <code>tenant_id</code>）管理端审计列表/导出/验链/归档（<code>admin.py:1094-1103</code>、<code>2013-2022</code>、<code>2540-2571</code>）为<strong>平台审计视图</strong>，租户管理员可读跨租户 <code>detail</code> 字符串（见 PIA-04）。原窄面②（沙箱审核列表跨租户读取）已由 E25 收口：<code>app/routers/payment.py</code> <code>_admin_sandbox_rows</code> 按 <code>admin.tenant_id</code> 过滤，root 看全部、租户管理员仅本租户，历史无 <code>tenant_id</code> 行按 <code>user_id</code> 反查、查不到 fail-closed；<code>tests/test_e25_sandbox_admin_tenant.py</code> 2 例验证</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>主数据行级隔离已全覆盖、沙箱审核窄面已收口；AuditLog 平台审计视图按定位保留（不宣称租户级隔离覆盖）；多租户自助开票类功能仍受支付/发票真实商户号等外部阻塞约束——<strong>待评估</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="pia-04-ip">PIA-04 请求日志与审计日志（含 IP）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D6（IP=一般个人信息）</td>
+</tr>
+<tr>
+<td>合法性基础</td>
+<td>法定义务（等保、留存分级）+ 合同必需（计费争议取证）</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td>境内</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 IP 可关联个体活动轨迹；R2 留存超期；R3 审计被篡改</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>审计 HMAC 哈希链防篡改（<code>app/audit_chain.py</code>，校验/归档接口 <code>/api/admin/audit/*</code>）；请求日志不含内容</td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>~~留存分级策略未实现（T-P10-01 未开始）~~ <strong>已落地（E4，2026-12-09）</strong>：分级配置化（settings 键 <code>log_retention</code> + <code>GET/PUT /api/admin/retention</code>，低于法规下限自动钳制）+ 清理实测生效（<code>_purge_expired_logs</code>：验链 → 归档 → 删除，测试 9 例）；诚实边界：<strong>定时清理待部署</strong>（当前唯一入口为管理端手动 purge），归档异地备份待运维落地——定时部署前对外不得宣称「日志自动清理/全自动留存达标」</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td>~~当前留存「永不过期」~~ 手动清理已可用、定时任务待部署——部署前存在清理滞后导致的短期超标留存风险（T-P10-01 收尾项，登记见 <code>docs/合规技术就绪证据.md</code> §八）；另如实标注隔离窄面：<code>AuditLog</code>（<code>models.py:380-387</code> 无 <code>tenant_id</code>）管理端审计列表/导出/验链/归档（<code>admin.py:1094-1103</code>、<code>2013-2022</code>、<code>2540-2571</code>）为<strong>平台审计视图</strong>，租户管理员可读跨租户 <code>detail</code> 字符串——不属主数据 <code>tenant_id</code> 模型集合，不宣称租户级隔离覆盖此视图（见 PIA-03）</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>需整改后处理（留存策略落地前对外不得宣称达标）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pia-05">PIA-05 个人信息主体权利（查阅/更正/删除/导出）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D1、D5、D6、D7 全部个人信息</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 无删除/导出入口，无法响应个保法 §15/§47 请求；R2 15 工作日时限无机制保障</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>无（代码侧无相关路由）</td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>~~<code>app/routers/compliance.py</code>（T-P10-02 未开始）~~ <strong>已落地（E5，2026-12-10）</strong>：<code>da-hub/app/routers/compliance.py</code> 提供 <code>GET /api/me/privacy/data-export</code>（本人数据导出，按 data-catalog D1–D8 对表标注可导/不可导）、<code>POST|GET /api/me/privacy/requests</code>（更正/删除/查阅/转移工单，状态机 pending→processing→completed</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td><strong>主体权利响应能力已建立（硬缺口销项）</strong>；「一键注销 ≤3 步」已落地（T-P16-05：<code>/api/me/export</code> + 三步注销 + 删除回执，<code>tests/test_account_deletion.py</code>）；剩余为运营层风险：处理时效实际达成率无历史数据（首轮运行后复评）</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>技术侧整改完成（T-P10-02 落地）；运营达成率于首轮数据积累后<strong>待评估</strong>复评</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pia-06-webhook-mcpa2a">PIA-06 Webhook 外发与 MCP/A2A 代理出网</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D3（headers_json 明文键）、D6（webhook_logs.payload）、D4（MCP/A2A 请求体经平台转发）</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td><strong>管理员配置的任意第三方端点</strong>（含境外）——事实性出网，目的地由配置决定</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 MCP/A2A <code>headers_json</code> 明文存储上游鉴权键（<code>models.py:352-399</code> 注释自认）；R2 Webhook payload 含业务事件数据外发到配置 URL，SSRF/误配风险；R3 出站目标无白名单强制</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>Webhook secret 信封加密（<code>models.py:306-317</code>）；SSRF 守卫 <code>assert_public_host</code>（<code>app/relay.py</code>，内网上游需显式开关）——该守卫覆盖转发链路；Webhook/MCP/A2A 链路的守卫覆盖情况<strong>待核实</strong></td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>MCP/A2A headers 改走 vault；外发链路 SSRF 守卫覆盖核查（建议归 P5/P8 泳道核验）</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td>明文键存储（中，管理员侧风险）；<strong>待评估</strong>（守卫覆盖核实后复评）</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>需整改后处理（headers 明文项）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pia-07">PIA-07 语义缓存（默认关闭）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及数据项</td>
+<td>D4 的<strong>响应</strong>部分（请求体仅 SHA-256 摘要作键，<code>cache.py:1-31</code>）</td>
+</tr>
+<tr>
+<td>数据流向</td>
+<td>Redis/进程内存，TTL 默认 3600s</td>
+</tr>
+<tr>
+<td>风险点</td>
+<td>R1 响应含模型生成内容缓存于共享 Redis，多租户可命中跨用户缓存？——缓存键含归一化请求参数，但<strong>跨用户隔离未显式设计，待核实</strong>；R2 Redis 未加密（生产建议 TLS，COMPLIANCE_OPS §6）</td>
+</tr>
+<tr>
+<td>已有缓解</td>
+<td>默认关闭（<code>DA_SEMANTIC_CACHE=0</code>）；TTL 过期</td>
+</tr>
+<tr>
+<td>待实施</td>
+<td>开启前核实跨用户缓存隔离；生产 Redis TLS</td>
+</tr>
+<tr>
+<td>剩余风险</td>
+<td><strong>待评估</strong>（默认关闭，开启前须复评）</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>可继续（保持默认关闭）；开启前需补充评估</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-2026-12-09">4. 首评总结论（2026-12-09）</h2>
+<ul>
+<li><strong>可继续处理</strong>：PIA-02（账号令牌）、PIA-03（有条件）、PIA-07（保持默认关闭）。</li>
+<li><strong>需整改后处理/不得对外宣称达标</strong>：PIA-04（T-P10-01 已于 E4 落地，定时清理待部署——部署前仍不得宣称「全自动清理达标」）、PIA-06（headers 明文项）。</li>
+<li><strong>已销项</strong>：PIA-05 主体权利入口（T-P10-02，E5 落地，见 PIA-05 表格）。</li>
+<li><strong>待评估项清单</strong>（复评时逐条销项）：
+  1. PIA-01：境外上游留存情况、用户级 <code>data_policy</code> 路由层约束（T-P7-06/T-P18-03/T-P18-18 已技术就绪，总闸默认关闭、待运维开启）开启后的对外承诺边界；上游驻留不可核实，不承诺数据不出境；
+  2. PIA-04：留存分级定时清理部署与归档备份闭环（T-P10-01 收尾）；
+  3. ~~PIA-05：主体权利机制（T-P10-02）落地后复评~~ 已落地（E5）；一键注销 ≤3 步已落地（T-P16-05）；剩余运营达成率复评（首轮请求处理数据积累后）；
+  4. PIA-06：Webhook/MCP/A2A 出站链路 SSRF 守卫覆盖范围；
+  5. PIA-07：语义缓存跨用户隔离设计；
+  6. 全局：重要数据正式认定（用户规模跨越监管识别情形时，见 <code>data-catalog.md</code> §4 触发 3）；
+  7. 全局：生产 KMS 启用状态、合规负责人任命（当前平台管理员兼任）。</li>
+</ul>
+<h2 id="5">5. 评估记录索引</h2>
+<table>
+<thead>
+<tr>
+<th>次数</th>
+<th>日期</th>
+<th>范围</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>2026-12-09</td>
+<td>全量首评（PIA-01~07）</td>
+<td>见 §4，7 项待评估销项登记</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2026-12-10</td>
+<td>PIA-04/PIA-05 状态复核（E4 T-P10-01、E5 T-P10-02 落地后）</td>
+<td>PIA-05 硬缺口销项；PIA-04 剩定时清理收尾项</td>
+</tr>
+</tbody>
+</table></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
