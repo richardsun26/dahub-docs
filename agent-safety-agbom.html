@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="agent-agbom-e10-t-p14-0305">Agent 安全：AgBOM 必填与工具调用审计字段映射（E10 / T-P14-03～05）</h1>
+<p>本文只描述已落地的技术语义与证据边界，不含“已通过 OCSF 合规认证”一类声明。
+实现位于 <code>da-hub/app/services/agent_safety.py</code>，接线位于 <code>da-hub/app/routers/mcp.py</code>。</p>
+<h2 id="1-ddl">1. 配置承载（零 DDL）</h2>
+<p>策略写入既有 <code>settings</code> 键值表：</p>
+<ul>
+<li>key：<code>agent_safety_policy</code></li>
+<li>value：JSON 字符串（可通过既有 <code>PUT /api/admin/settings</code> 写入，见 <code>da-hub/app/routers/admin.py</code> 的 settings 端点）</li>
+<li>不新增表/字段；损坏或非字典 JSON 按“未配置”处理，正常租户流量零影响。</li>
+</ul>
+<h3 id="11-agbom">1.1 样例（AgBOM 三清单必填）</h3>
+<pre><code class="language-json">{
+  &quot;tools&quot;: {
+    &quot;export_customers&quot;: {
+      &quot;servers&quot;: [&quot;crm-prod&quot;],
+      &quot;private_data&quot;: true,
+      &quot;untrusted_content&quot;: true,
+      &quot;egress&quot;: true,
+      &quot;agbom&quot;: {
+        &quot;tools&quot;: [&quot;export_customers&quot;, &quot;crm.read&quot;],
+        &quot;models&quot;: [&quot;gpt-4o-mini&quot;],
+        &quot;data&quot;: [&quot;crm.customers:read&quot;]
+      }
+    },
+    &quot;get_weather&quot;: {
+      &quot;untrusted_content&quot;: true,
+      &quot;egress&quot;: true,
+      &quot;agbom&quot;: {
+        &quot;tools&quot;: [&quot;get_weather&quot;],
+        &quot;models&quot;: [&quot;gpt-4o-mini&quot;],
+        &quot;data&quot;: []
+      }
+    }
+  },
+  &quot;exceptions&quot;: [
+    {
+      &quot;id&quot;: &quot;exc-drill-001&quot;,
+      &quot;tool&quot;: &quot;export_customers&quot;,
+      &quot;server&quot;: &quot;crm-prod&quot;,
+      &quot;reason&quot;: &quot;approved red-team drill&quot;,
+      &quot;approved_by&quot;: &quot;admin&quot;,
+      &quot;expires_at&quot;: &quot;2026-12-31T00:00:00Z&quot;
+    }
+  ]
+}
+</code></pre>
+<p>说明：</p>
+<ul>
+<li>AgBOM 的 <code>tools</code> / <code>models</code> / <code>data</code> 三项对每个<strong>已声明工具</strong>必填且数组非空；
+  缺任一项 → 403 <code>agent_safety_agbom_incomplete</code>。未声明的工具不受本策略约束。</li>
+<li>三项能力位 <code>private_data</code> / <code>untrusted_content</code> / <code>egress</code> 只能由服务端配置声明；
+  请求头、请求体、Agent Card 均不能自证或覆盖。</li>
+<li>“致命三件套”判定：三项同时为真才拒绝；两同现 / 单能力 / 未声明工具一律放行。</li>
+<li>例外必须同时具备 <code>reason</code> 与 <code>approved_by</code>（<code>expires_at</code> 可选，过期即失效）；
+  字段不全、作用域不匹配、过期一律忽略并维持拒绝（fail-closed）。
+  命中例外时放行，但写 <code>agent_safety.tool_call_exception</code> 审计并附例外 ID/理由/审批人。</li>
+</ul>
+<h3 id="12">1.2 错误码</h3>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>码</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP</td>
+<td>403</td>
+<td>显式工具调用被策略拒绝</td>
+</tr>
+<tr>
+<td>JSON-RPC</td>
+<td><code>-32044</code></td>
+<td>Agent 安全策略拒绝（区别于 <code>-32603</code> 代理失败）</td>
+</tr>
+<tr>
+<td>机器码</td>
+<td><code>agent_safety_lethal_triad</code></td>
+<td>私有数据 + 不可信内容 + 外网出口同现</td>
+</tr>
+<tr>
+<td>机器码</td>
+<td><code>agent_safety_agbom_incomplete</code></td>
+<td>声明工具的 AgBOM 三清单缺失</td>
+</tr>
+<tr>
+<td>机器码</td>
+<td><code>agent_safety_exception_used</code></td>
+<td>例外命中（放行 + 审计留痕）</td>
+</tr>
+</tbody>
+</table>
+<p>错误体示例：</p>
+<pre><code class="language-json">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;error&quot;:{&quot;code&quot;:-32044,&quot;message&quot;:&quot;agent_safety_lethal_triad&quot;,
+ &quot;data&quot;:{&quot;code&quot;:&quot;agent_safety_lethal_triad&quot;,&quot;capabilities&quot;:
+ [&quot;private_data&quot;,&quot;untrusted_content&quot;,&quot;egress&quot;],&quot;message&quot;:&quot;...&quot;}}}
+</code></pre>
+<h2 id="2">2. 工具调用审计字段映射</h2>
+<p>审计落点：<code>audit_logs</code>（<code>AuditLog</code>，含 <code>audit_chain</code> HMAC 哈希链防篡改），
+<code>action</code> 为 <code>agent_safety.tool_call_blocked</code> / <code>agent_safety.tool_call_agbom_incomplete</code>
+/ <code>agent_safety.tool_call_exception</code>；<code>detail</code> 为完整 JSON（<code>da-hub.agent-tool-audit/v1</code>）。
+另有 <code>logs</code> 表记录本次工具调用的 user/token/model/ip/status/error_msg。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>来源</th>
+<th>映射说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trace_id</code></td>
+<td><code>trace.current_trace_id()</code></td>
+<td>32 位十六进制（W3C trace-id 格式）；与响应头 <code>X-Trace-Id</code> 一致</td>
+</tr>
+<tr>
+<td><code>span_id</code></td>
+<td><code>trace.current()</code></td>
+<td>16 位十六进制根 span ID</td>
+</tr>
+<tr>
+<td><code>traceparent</code></td>
+<td><code>trace.current_traceparent()</code></td>
+<td>W3C Trace Context Level 1 <code>00-&lt;tid&gt;-&lt;sid&gt;-01</code></td>
+</tr>
+<tr>
+<td><code>client_trace_id</code></td>
+<td>入站 <code>traceparent</code>（仅在未 adopt 时）</td>
+<td>记录客户端传入的 trace-id，便于跨服务对齐</td>
+</tr>
+<tr>
+<td><code>request_id</code></td>
+<td>入站 <code>x-request-id</code></td>
+<td>与访问日志同源</td>
+</tr>
+<tr>
+<td><code>ocsf.category/class/activity/status</code></td>
+<td>判定结果</td>
+<td>OCSF <strong>子集名称映射</strong>：Application / ToolInvocation / 错误码 / blocked|allowed</td>
+</tr>
+<tr>
+<td><code>ocsf.mapping_status</code></td>
+<td>常量</td>
+<td><code>subset_unverified</code>：未做 OCSF profile 校验，不是合规声明</td>
+</tr>
+<tr>
+<td><code>otel.trace_id</code> / <code>otel.span_id</code></td>
+<td>现有 trace 机制</td>
+<td>与 OTel 语义约定同名字段</td>
+</tr>
+<tr>
+<td><code>otel.gen_ai.tool.name</code> / <code>otel.server.address</code></td>
+<td><code>tools/call.params.name</code> / 服务器名</td>
+<td>工具名截断 64 字符，标签低基数</td>
+</tr>
+<tr>
+<td><code>capabilities</code></td>
+<td>策略声明</td>
+<td>命中的能力位数组</td>
+</tr>
+<tr>
+<td><code>exception</code></td>
+<td>配置例外</td>
+<td><code>id</code> / <code>reason</code> / <code>approved_by</code>，仅例外命中时</td>
+</tr>
+<tr>
+<td><code>user_id</code> / <code>token_id</code></td>
+<td><code>auth_gateway_token</code> 会话</td>
+<td>身份只取凭证体系，不硬编码（T-P14-02 同口径）</td>
+</tr>
+</tbody>
+</table>
+<p>指标复用 E7 T-P14-02 已接线的 <code>ai_llm_mcp_tool_calls_total{tool,status}</code>：
+正常工具调用按结果记 <code>success</code>/<code>error</code>；策略拒绝记 <code>error</code>，即拒绝也可观测。
+A2A 暂无独立工具调用计数：<code>app/a2a.py</code> 是 JSON-RPC 消息代理（message/send、
+tasks/get），无工具调用语义，也没有自然打点位置；指标定义复用
+<code>ai_llm_mcp_tool_calls_total{tool,status}</code> 口径，A2A 侧当前不产生该序列
+（如实，不打点、不伪造指标）。</p>
+<h2 id="3">3. 边界与验证</h2>
+<ul>
+<li><strong>正常流量</strong>：策略评估只在 <code>/v1/mcp/{server}</code> 的 <code>tools/call</code> 分支执行；
+  <code>/v1/chat/completions</code>（含模型输出 <code>tool_calls</code> 提议）、<code>tools/list</code>、
+  A2A、路由/计费链路均未改动。未配置 <code>agent_safety_policy</code> 时默认全放行。</li>
+<li><strong>沙箱</strong>：测试用 <code>monkeypatch</code> 替换 <code>mcp_mod.proxy_mcp</code> / <code>relay_once_dict</code>，
+  零真实外网；SQLAlchemy 事件监听断言零 <code>customer</code> 相关查询；策略写入临时测试库并在
+  fixture 结束时恢复原值。</li>
+<li><strong>未做</strong>（如实标注）：能力位不是运行时行为探测（不解析 RAG 内容/外联目标）；
+  未引入真实 OCSF schema 校验或 OTel SDK；未实现用户侧工具执行确认链（T-P14-02 边界）。</li>
+<li><strong>Trace 对齐（E53-B 已闭环）</strong>：MCP 路由 <code>/v1/mcp/{server}</code> 入口复用网关同一
+  <code>trace.adopt_and_response_headers</code>，合法入站 W3C <code>traceparent</code> 改写根 span 的
+  trace_id 并回传 <code>X-Trace-Id</code> / <code>traceparent</code>；非法/缺失时沿用中间件 <code>X-Trace-Id</code>
+  上下文（零行为差异）。审计 trace 字段与该上下文同源。</li>
+<li><strong>验证命令</strong>（在 <code>da-hub/</code> 下）：</li>
+</ul>
+<pre><code class="language-bash">python3 -m pytest -q tests/test_agent_safety.py --basetemp=/tmp/e10_trust_unit
+python3 -m pytest -q tests --basetemp=/tmp/e10_trust_full
+</code></pre></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
