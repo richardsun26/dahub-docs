@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="sse-b5">SSE 长连接容量压测计划（依赖 B5 真实上游）</h1>
+<blockquote>
+<p>对应待办「含 SSE 的真实压测」。D4 基线（#24）已建，但当时端点延迟瓶颈在「无真实上游（mock-sim）」，
+测的是应用层吞吐（~3000 QPS，#19），<strong>未覆盖 SSE 长连接的连接数/内存/超时</strong>。</p>
+</blockquote>
+<h2 id="1">1. 阻塞点</h2>
+<ul>
+<li><strong>B5 上游分销/转售授权未签</strong> → <code>LIVE=1</code> 真实上游不可用；无法对真实 LLM 流式响应做端到端 SSE 压测。</li>
+<li>当前仅 <code>mock-sim</code> 可产流，能验证「应用层 SSE 转发能力」，但<strong>不能代表真实上游的 token 流速率与连接保持行为</strong>。</li>
+</ul>
+<h2 id="2-mock-sim-sse">2. 可立即做的：mock-sim 应用层 SSE 基线</h2>
+<p>不依赖 B5，先用 mock-sim 建立「应用侧 SSE 转发」基线（连接数上限、内存/worker 占用、慢客户端行为）：
+- 并发 N 条 <code>/v1/chat/completions</code>（stream=true），mock-sim 按固定速率吐 token；
+- 观测：gunicorn worker 占用、单 IP 连接数（<code>limit_conn DAHUB_PERIP_CONN 32</code> 是否够）、SSE 断开/超时（<code>client_body_timeout</code>/<code>keepalive_timeout</code>）、内存护栏是否触发（MemoryMax=900M）。
+- 工具建议：<code>locust</code> / <code>k6</code> / <code>ghz</code> 的 SSE 模式，或自写 <code>deploy/sse_loadtest.py</code>（aiohttp 并发客户端）。
+- 产出：应用层 SSE 容量基线 + 调优项（worker 数 / 连接上限 / 超时）。</p>
+<h2 id="3-b5-sse">3. B5 之后：真实 SSE 端到端压测</h2>
+<ul>
+<li>接真实上游后，重复 §2 但走真实 token 流；重点验证「上游慢 → 边缘 SSE 缓冲/超时」与「高并发租户」下的隔离与限流。</li>
+<li>验收：在预期峰值并发下，p99 首 token 延迟、错误率、内存不超护栏。</li>
+</ul>
+<h2 id="4">4. 当前状态</h2>
+<ul>
+<li>边缘已为 <code>/v1/*</code> 关闭 proxy_buffering（支持 SSE 流式）；方法白名单含 GET/POST。</li>
+<li>单 IP 并发连接上限 32（nginx-waf.inc，2026-08-18），高并发租户场景可能需要上调。</li>
+<li><strong>行动</strong>：§2 的 mock-sim 基线<strong>已实测完成（E27，2026-12-11，见 §5）</strong>；
+  B5 到位后再跑 §3 真实上游端到端压测。</li>
+</ul>
+<h2 id="5-mock-sim-e272026-12-11">5. mock-sim 应用层基线实测（E27，2026-12-11）✅ 已完成</h2>
+<blockquote>
+<p>本节为 §2 的真实执行记录（任务 #172，E27 SSE 泳道）。演练脚本：
+<code>da-hub/tools/sse_mock_sim_drill.py</code>；冒烟回归：<code>da-hub/tests/test_e27_sse_mock_sim.py</code>。</p>
+</blockquote>
+<h3 id="51">5.1 执行方式（可复现）</h3>
+<pre><code class="language-bash">cd da-hub &amp;&amp; python3 tools/sse_mock_sim_drill.py \
+  --port 18501 --ladders 5,20,50 --chunk-delay-ms 80 --reply-kb 256 \
+  --slow-clients 5 --slow-read-bytes 4096 --slow-interval-ms 200 \
+  --fast-probe 10 --budget 170 --evidence /tmp/e27_sse_drill_evidence.txt
+</code></pre>
+<ul>
+<li>脚本自动完成：临时目录（独立 DA_DB/DA_TOKEN_FILE，DA_TESTING=1）→ seed →
+  127.0.0.1:18501 拉起 uvicorn 单进程 → mock 渠道 <code>/v1/chat/completions</code>
+  stream=true 全真实代码路径（gateway 预检/预留/幂等 → relay mock 流 →
+  StreamingResponse）→ 阶梯/慢客户端有界实测 → 终止 uvicorn、清理临时目录。</li>
+<li>实测环境：macOS（本机）、Python 3.11.7、uvicorn 0.30.6 单进程单 worker、
+  FastAPI 0.115 / httpx 0.27；RSS 经 psutil 按 0.25s 采样。</li>
+<li>mock 产出速率由演练钩子 <code>DA_MOCK_STREAM_CHUNK_DELAY_MS=80</code>（仅作用于
+  type=mock 通道，默认 0 行为不变）调节：回复 180000 字符 / 357KB，单流
+  6 个 data 事件，~0.76s 吐完。总耗时 27.6s（预算 170s，硬上限 180s）。</li>
+</ul>
+<h3 id="52-2026-12-11-1">5.2 实测数字（2026-12-11，两次全量运行数字一致，下表为第 1 次）</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">并发</th>
+<th>握手 p50/p99 (ms)</th>
+<th>首 token p50/p99 (ms)</th>
+<th style="text-align: right;">完整流 p50 (ms)</th>
+<th style="text-align: right;">服务端 RSS 峰值</th>
+<th style="text-align: right;">失败连接</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">5</td>
+<td>24.9 / 25.3</td>
+<td>102.4 / 106.4</td>
+<td style="text-align: right;">837.8</td>
+<td style="text-align: right;">190,048 KB</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td>70.8 / 99.4</td>
+<td>129.3 / 178.9</td>
+<td style="text-align: right;">1,853.2</td>
+<td style="text-align: right;">340,080 KB</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">50</td>
+<td>169.5 / 893.0</td>
+<td>415.7 / 1,849.1</td>
+<td style="text-align: right;">4,345.9</td>
+<td style="text-align: right;">631,616 KB</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>RSS 基线（连通性预热后）：148,944 KB；n=50 峰值 631,616 KB ≈ MemoryMax
+  900M 护栏的 70%（单进程、357KB 大响应场景）。</li>
+<li>内存随<strong>活跃流数</strong>近似线性增长：n=5→50 峰值增 ≈ 441MB / +45 条流
+  ≈ <strong>~9.8MB/条</strong>（含应用侧 resp_buf 输出审核缓冲 + JSON chunk 对象 +
+  transport 缓冲）。流全部结束后 RSS 回落至 335,392 KB，仍滞留基线以上
+  ≈ 186MB（Python/uvicorn 分配器不即时归还 OS，非持续泄漏证据，
+  但同进程后续新流会复用该空间）。</li>
+<li>慢客户端（5 条，每 200ms 读 4096B，单流拉长至 ~18.3s）：</li>
+<li>服务端 RSS 峰值<strong>不变</strong>（Δ0 KB）：背压由 TCP/transport 缓冲吸收，
+    未出现服务端队列无界堆积；</li>
+<li>事件循环健康：慢客户端存在时叠加 10 条正常速率快请求，完整流
+    p50=1,088.8ms / p99=1,148.0ms / 0 失败（正常范围），慢客户端不阻塞 worker；</li>
+<li>客户端侧：首 token p50=101.5ms 不受消费速率影响（服务端照常产出）。</li>
+<li>uvicorn 收尾退出码 0（SIGTERM），无残留进程；临时目录已清理。</li>
+</ul>
+<h3 id="53">5.3 过程中发现的真实行为（如实记录，非本批次修改）</h3>
+<ol>
+<li><strong>T-G2 输出护栏 × 熔断器交互</strong>：首轮演练把 mock 回复构造到 237K 字符
+   （&gt;200,000 字符上限），每条流被 T-G2 <code>oversize</code> 拦截判为失败（logs 记
+   502），900s 窗口内连续 6 次失败即触发 <code>is_circuited</code>（阈值 0.3）→ 渠道
+   被正确置为 status=-1 → 后续请求 502 <code>no available channel</code>。行为链路
+   正确（护栏与熔断均按设计工作），但运维侧应知晓：<strong>连续超长响应失败会
+   熔断渠道</strong>。演练脚本已把回复硬上限钳制在 180,000 字符内，并对每条流
+   校验 <code>finish_reason=stop</code>，防止"截断流"混入成功样本。</li>
+<li><strong>并发 SSE 大响应内存量级</strong>：见 §5.2，~9.8MB/活跃流（357KB 响应）。
+   真实上游 token 流的 chunk 更小、更分散，量级会不同——B5 后按 §3 重测。</li>
+<li>本演练未修改任何热路径代码；仅新增 mock-only 速率钩子
+   <code>DA_MOCK_STREAM_CHUNK_DELAY_MS</code>（relay.py，默认 0 行为不变），
+   供后续演练复用。</li>
+</ol>
+<h3 id="54">5.4 诚实边界与移交项</h3>
+<ul>
+<li>本地 mock + uvicorn 单进程 + loopback；<strong>非 B5 真实上游</strong>，mock 产出速率
+  为演练钩子调节值，不代表真实上游 token 流速率。</li>
+<li><strong>非生产容量结论</strong>：生产为多 worker（gunicorn）+ 边缘 nginx；
+  nginx <code>proxy_buffering off</code>/<code>limit_conn 32</code>/超时行为未含在本演练。</li>
+<li>数字为本机实测，绝对值随机器而异；RSS 含解释器基线，增量仅供相对比较。</li>
+<li><strong>移交项（B5 后）</strong>：① 按本文 §3 用真实上游重测连接数/内存/慢客户端；
+  ② 复核 nginx 边缘 SSE 缓冲与 <code>DAHUB_PERIP_CONN 32</code> 上限是否匹配 §5.2
+  观察到的应用层并发行为；③ 若真实流内存量级同样显著，评估 MemoryMax=900M
+  下单 worker 安全并发数并据此调 worker 数。</li>
+</ul></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
