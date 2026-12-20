@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="api-t-p2-01">模型广场 API —— 六维筛选 / 分页 / 排序（T-P2-01）</h1>
+<p>对应《友商对标与全面优化升级整改方案》§14.2：「模型广场支持 ≥6 个筛选维度；详情页价格与 <code>pricing.py</code> 一致」。</p>
+<p><strong>§14.2 验收现状（T-P2-01 收口）</strong>：筛选维度共 8 个全部真实生效 —— 模态 / 厂商 / 能力标签 / 上下文区间 / 价格区间 / <strong>参数量区间（E3 字段化后启用）</strong> + free / available 开关；排序支持 <code>default/name/price/context/params</code>。验收用例：<code>tests/test_market_filters.py</code>、<code>tests/test_market_params.py</code>、<code>tests/test_e3_schema.py</code>。</p>
+<h2 id="get-apimarketmodels">GET /api/market/models</h2>
+<p>公开接口（无需登录），全局 IP 限流（gw 桶）。仅输出聚合数据，绝不泄露渠道密钥 / base_url / 密钥前缀。</p>
+<h3 id="_1">筛选参数（六维 + 免费开关）</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>类型</th>
+<th>说明</th>
+<th>口径与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>modality</code></td>
+<td>string</td>
+<td>模态：<code>文本/图像/音频/嵌入/重排序</code>（或 <code>text/image/audio/embedding/rerank</code>）</td>
+<td>E3 起 <code>models.modality</code> 字段优先；字段为空（存量数据未收录）时按模型名做<strong>确定性推导</strong>兜底（关键词：embedding/embed → 嵌入；rerank → 重排序；audio/tts/speech/whisper/voice/asr → 音频；image/vision/dall/flux/stable-diff/cogview → 图像；其余 → 文本）。非法值返回 400</td>
+</tr>
+<tr>
+<td><code>vendor</code></td>
+<td>string</td>
+<td>厂商，精确匹配（不区分大小写）</td>
+<td><code>models.vendor</code> 原生字段</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>string</td>
+<td>能力标签，逗号分隔，<strong>AND 语义</strong></td>
+<td>E3 起 <code>models.tags</code> 字段（管理员维护）与推导标签（模态 / <code>cache</code> / <code>free</code> / <code>available</code>）合并匹配；推导不出的真实标签（如 tools）不伪造，匹配为空</td>
+</tr>
+<tr>
+<td><code>min_context</code> / <code>max_context</code></td>
+<td>int</td>
+<td>上下文长度区间（闭区间）</td>
+<td><code>models.context_length</code> 原生字段</td>
+</tr>
+<tr>
+<td><code>min_price</code> / <code>max_price</code></td>
+<td>float</td>
+<td>价格区间（闭区间），口径 = <strong>输入单价 price_input（元/百万 token）</strong></td>
+<td>与 <code>pricing.py</code> 单价同源（只读引用，不改 pricing）</td>
+</tr>
+<tr>
+<td><code>free</code></td>
+<td>bool</td>
+<td>免费模型开关：输入与输出单价均为 0</td>
+<td>由价格推导，与 §14.2「筛免费标签」对齐</td>
+</tr>
+<tr>
+<td><code>available</code></td>
+<td>bool</td>
+<td>是否有可用渠道（与网关路由口径一致）</td>
+<td>可选补充维度</td>
+</tr>
+<tr>
+<td><code>min_params</code> / <code>max_params</code></td>
+<td>float</td>
+<td>参数量区间（闭区间），口径 = <strong>models.params_b（十亿）</strong></td>
+<td>E3 起字段化启用：参数量未收录（NULL，历史数据）的模型<strong>不匹配任何区间</strong>（不伪造数值）；非法区间（min &gt; max）返回 400</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_2">分页与排序</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>page</code></td>
+<td>1</td>
+<td>≥1，越界返回空列表</td>
+</tr>
+<tr>
+<td><code>page_size</code></td>
+<td>100</td>
+<td>1–200，超限 422</td>
+</tr>
+<tr>
+<td><code>sort</code></td>
+<td><code>default</code></td>
+<td><code>default</code>=(vendor,name) / <code>name</code> / <code>price</code>(price_input) / <code>context</code>(context_length) / <code>params</code>(params_b；参数量未收录的模型恒排已收录模型末尾，asc/desc 均如此，不伪造数值参与比较)</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td><code>asc</code></td>
+<td><code>asc</code> / <code>desc</code></td>
+</tr>
+</tbody>
+</table>
+<p>排序恒以模型 id 兜底，同值顺序跨请求稳定。</p>
+<h3 id="_3">响应</h3>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;total&quot;: 12, &quot;page&quot;: 1, &quot;page_size&quot;: 100, &quot;total_pages&quot;: 1,
+  &quot;models&quot;: [{
+    &quot;id&quot;: 1, &quot;name&quot;: &quot;gpt-4o-mini&quot;, &quot;vendor&quot;: &quot;openai&quot;,
+    &quot;price_input&quot;: 1.0, &quot;price_output&quot;: 3.0,
+    &quot;price_cache_write&quot;: 0.0, &quot;price_cache_read&quot;: 0.0,
+    &quot;context_length&quot;: 128000, &quot;supports_cache&quot;: false,
+    &quot;params_b&quot;: 7.0,
+    &quot;available&quot;: true, &quot;channel_count&quot;: 1,
+    &quot;sla_tiers&quot;: [{&quot;tier&quot;: 0, &quot;label&quot;: &quot;S0&quot;, &quot;count&quot;: 1}],
+    &quot;health_avg&quot;: 1.0,
+    &quot;modality&quot;: &quot;文本&quot;, &quot;is_free&quot;: false,
+    &quot;tags&quot;: [&quot;文本&quot;, &quot;available&quot;]
+  }]
+}
+</code></pre>
+<p>错误响应复用全局 <code>safe_error</code> 形态（<code>{"error": {"message", "type", "code"}}</code>）。</p>
+<h2 id="_4">价格同源声明</h2>
+<p>目录中的 <code>price_input / price_output / price_cache_write / price_cache_read</code> 直接读取 <code>models</code> 表单价，与结算入口 <code>app/pricing.py::compute_cost</code> 引用同一字段，同一账户同一时段只用一种计价口径；渠道级覆盖价（channel_models）仅参与结算，不改变公示目录单价。</p>
+<h2 id="get-apimarketpricingt-p2-02">GET /api/market/pricing（T-P2-02 价格公示）</h2>
+<p>公开接口（无需登录）。输出<strong>五类 token 单价</strong>与<strong>计费口径说明</strong>，全部与 <code>app/pricing.py::compute_cost</code> 单一同源（同一 <code>models</code> 表价格列，只读引用，无复制的第二份数值）。</p>
+<h3 id="_5">响应</h3>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;unit&quot;: &quot;元 / 1,000,000 tokens（百万 token 单价）&quot;,
+  &quot;models&quot;: [{
+    &quot;id&quot;: 1, &quot;name&quot;: &quot;gpt-4o-mini&quot;, &quot;vendor&quot;: &quot;openai&quot;,
+    &quot;unit_price_per_1m&quot;: {
+      &quot;input&quot;: 1.0, &quot;output&quot;: 3.0,
+      &quot;cache_write&quot;: 0.0, &quot;cache_read&quot;: 0.0,
+      &quot;reasoning&quot;: 3.0
+    }
+  }],
+  &quot;group_ratio&quot;: {
+    &quot;default&quot;: 1.0,
+    &quot;rules&quot;: [{&quot;group&quot;: &quot;default&quot;, &quot;ratio&quot;: 1.0, &quot;priority&quot;: 100}],
+    &quot;note&quot;: &quot;实际扣费 = Σ(各类 token 用量 × 单价) × 分组倍率（pricing.compute_cost）。&quot;
+  },
+  &quot;billing_caliber&quot;: {
+    &quot;five_token_billing&quot;: &quot;五类 token 分离计费……reasoning_tokens 计入 output 计费&quot;,
+    &quot;cache_write&quot;: &quot;按 cache_write 单价计费；当前网关 usage 中 cache_write 恒为 0（请求侧标记）&quot;,
+    &quot;cache_ttl&quot;: &quot;已实现（默认关闭，需配置 models.price_cache_write_1h 后生效）：Anthropic 5m/1h 缓存写入价分离，未配置时全部按 price_cache_write 计&quot;,
+    &quot;tiered_pricing&quot;: &quot;已实现（默认关闭，需配置 models.tier_threshold_tokens + price_input_tier2/price_output_tier2 后生效）：请求总 token 超阈值整请求按二档单价，缓存/音频分项价不随档变化&quot;,
+    &quot;peak_valley_pricing&quot;: &quot;已实现（默认关闭，需配置 settings.peak_valley_config 谷时段与 valley_ratio 后生效）：结算侧按谷时段倍率折减，预扣按标准价、结算多退少补&quot;,
+    &quot;batch_discount&quot;: &quot;已实现（默认关闭，需配置 models.batch_discount_pct 后生效）：异步 Batch 通道按 (1-pct/100) 折扣，同步 HTTP 通道永不折扣&quot;,
+    &quot;channel_override&quot;: &quot;已实现：渠道级单价覆盖（channel_models，结算时替换全局单价）&quot;,
+    &quot;failed_request_billing&quot;: &quot;失败请求不计费：reserve 全额 refund，净扣 0&quot;,
+    &quot;rounding&quot;: &quot;金额按 6 位小数（Decimal 0.000001）结算&quot;
+  }
+}
+</code></pre>
+<h3 id="_6">诚实边界</h3>
+<ul>
+<li><code>reasoning</code> 无独立价格列：<code>compute_cost</code> 将 reasoning_tokens 计入 output 计费，故公示 reasoning 单价 = output 单价（同源口径，非编造独立价）。</li>
+<li>缓存 TTL / 阶梯价 / 峰谷 / Batch 折扣四项机制已在 <code>pricing.py</code> 实现（E42，commit d698efe），均<strong>默认关闭</strong>：需分别配置 <code>price_cache_write_1h</code> / <code>tier_threshold_tokens</code> + <code>price_input_tier2</code>、<code>price_output_tier2</code> / <code>peak_valley_config</code> / <code>batch_discount_pct</code> 才生效；未配置时计价逐字段与既有行为一致。公示通过 <code>GET /api/market/pricing-public</code> 的 <code>billing_caliber</code> 同源回显真实状态（验收 §14.13：价格口径说明页与代码同源）。</li>
+<li>同源性由行为级断言测试保障（<code>tests/test_market_pricing.py::test_single_source_mutation_assertion</code>）：修改 models 表单价后，公示 / 目录 / <code>compute_cost</code> / estimate 必须同步变化。</li>
+<li><code>estimate_cost</code> 已改为直接调用 <code>pricing.compute_cost</code>（与网关结算同一函数），估算不再复制公式。</li>
+</ul>
+<h2 id="e3-schema">E3 遗留（schema 冻结，不在本批次伪造）</h2>
+<ol>
+<li>~~<code>models</code> 表缺模态字段~~ —— E3 已字段化（models.modality / tags / params_b），六维筛选全量可用。</li>
+<li>~~<code>models</code> 表缺能力标签字段~~ —— E3 已字段化（models.tags，管理员维护）。</li>
+<li>~~<code>models</code> 表缺参数量字段~~ —— E3 已字段化（models.params_b，NULL=未知不匹配区间）。</li>
+<li>~~详情页 Playground 联动~~ —— E5 已落地（见下）。</li>
+</ol>
+<h2 id="get-apimarketmodelsnamet-p2-03">GET /api/market/models/{name}（T-P2-03 模型详情）</h2>
+<p>公开接口（无需登录），gw 限流桶。可见性口径与目录一致：模型未挂在任何
+「授权（auth_status=authorized）+ 启用 + 有启用密钥」渠道上时返回 404
+（未授权渠道承载的模型对外不可见，与目录过滤同口径）。</p>
+<h3 id="_7">响应字段</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name / vendor / modality / tags / params_b / context_length / supports_cache</code></td>
+<td>六维字段（与目录同源，E3 字段化口径：modality 字段优先、空则按名推导兜底；params_b NULL=未收录）</td>
+</tr>
+<tr>
+<td><code>available / channel_count / sla_tiers / health_avg</code></td>
+<td>渠道聚合（仅授权渠道，同目录）</td>
+</tr>
+<tr>
+<td><code>unit_price_per_1m</code></td>
+<td>五类单价（input/output/cache_write/cache_read/reasoning），与 <code>/api/market/pricing</code> 同一 <code>_unit_prices</code> 单一来源</td>
+</tr>
+<tr>
+<td><code>billing_caliber</code></td>
+<td>计费口径（与价格公示共用 <code>_billing_caliber</code>，含「未实现」如实标注）</td>
+</tr>
+<tr>
+<td><code>base_url / chat_completions_path / model_id</code></td>
+<td>接入指引；Base URL 返回站内相对路径 <code>/v1</code>，由前端以 <code>location.origin</code> 拼绝对地址（服务端不臆造域名）</td>
+</tr>
+<tr>
+<td><code>lifecycle</code></td>
+<td><strong>生命周期三态（T-P14-06）</strong>：<code>status</code>（stable/preview/deprecated，未配置公告默认 stable）+ <code>announce_at/shutdown_date/replacement_model/notice_days/dual_run/note</code>；deprecated 态回显 <code>shutdown_date</code> 与替代模型，<code>dual_run=true</code> 表示公告期内新旧均可调用（元数据表达，不拦截请求）。数据存于 settings 键值表（key=model_lifecycle），见 <code>app/services/lifecycle.py</code> 与 <code>docs/model-deprecation-migration-sop.md</code></td>
+</tr>
+<tr>
+<td><code>playground</code></td>
+<td><code>url=/index.html</code> + note：Playground 在控制台「API 调试台」；index.html 暂不支持 URL 参数预选模型，详情页将 model 写入 <code>localStorage.da_playground_model</code> 供用户手动选择</td>
+</tr>
+</tbody>
+</table>
+<h2 id="t-p2-03staticmarkethtml">前端详情页联动（T-P2-03，static/market.html）</h2>
+<ul>
+<li>目录卡片点击打开详情面板：全部字段渲染（基础信息 / 五类单价表 / 生命周期三态 / 能力标签）；</li>
+<li>一键复制三件套：<strong>Base URL</strong>（<code>location.origin + /v1</code>）、<strong>Model ID</strong>、<strong>curl 代码片段</strong>（<code>navigator.clipboard</code> 写入，降级 execCommand 兜底）；</li>
+<li>「去 Playground 试玩」：把 model 写入 <code>localStorage('da_playground_model')</code> 后新开 <code>/index.html</code>。现实做法说明：控制台 <code>index.html</code> 的 API 调试台目前<strong>不支持 URL 参数预选模型</strong>，故采用 localStorage 预存 + 用户在调试台手动选择模型；未改动 index.html（该文件属另一 Agent 锁）。</li>
+</ul>
+<h2 id="get-apimarketleaderboardt-p4-01">GET /api/market/leaderboard（T-P4-01 自有探针榜单）</h2>
+<p>公开接口（无需登录），gw 限流桶。<strong>只出真实自采数据（source="own-probe"）</strong>，
+不接入任何外部评测数据源，不编造排名（§15 诚实边界）。</p>
+<h3 id="_8">数据来源（诚实声明）</h3>
+<p>探针样本唯一来源是 <code>probes</code> 表，写入途径只有真实探测打点：</p>
+<ol>
+<li><strong>手动打点 API</strong>：<code>POST /api/admin/probe/run</code>（运维触发一轮真实上游探测，<code>app/probe.run_probe_cycle</code> 落库）；</li>
+<li><strong>后台任务钩子</strong>：<code>app/probe.start_probe_scheduler</code>（main._lifespan 启动，仅当 <code>DA_PROBE_INTERVAL&gt;0</code> 时启用）。</li>
+</ol>
+<p><strong>当前默认部署 <code>DA_PROBE_INTERVAL=0</code>，无自动采集运行，榜单数据为手动/测试打点</strong>。
+响应 <code>collector</code> 字段如实反映该状态（<code>mode=manual/scheduled</code>）。探针为渠道级数据，
+榜单经 Ability 映射到渠道承载的模型（同渠道多模型共享该渠道样本，口径公开）。</p>
+<h3 id="_9">口径</h3>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>window_hours</code></td>
+<td>聚合窗口（默认 168 = 近 7 天，可传 0–87600；0 → 空榜单）</td>
+</tr>
+<tr>
+<td><code>min_samples</code></td>
+<td>样本充足阈值（默认 5）</td>
+</tr>
+<tr>
+<td>统计范围</td>
+<td>仅授权渠道（auth_status=authorized）的探针样本，与目录上架口径一致；未授权渠道样本不进榜单</td>
+</tr>
+<tr>
+<td><code>sample_count / collected_at</code></td>
+<td>每条带样本量与最新采集时间（UTC ISO）</td>
+</tr>
+<tr>
+<td>派生指标</td>
+<td><code>success_rate / real_reply_rate / avg_latency_ms / p95_latency_ms</code>（p95 为线性插值，均仅由真实样本计算）</td>
+</tr>
+<tr>
+<td><strong>样本不足</strong></td>
+<td><code>sample_count &lt; min_samples</code> 时 <code>sufficient=false</code>，note 显式标注「样本不足」，<strong>派生指标置 null</strong>（小样本不冒充统计结论），排序沉底</td>
+</tr>
+<tr>
+<td>排序</td>
+<td>充足条目在前（成功率降序 → 平均延迟升序），不足条目按样本量排后</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_10">响应示例</h3>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;source&quot;: &quot;own-probe&quot;,
+  &quot;window_hours&quot;: 168, &quot;min_samples&quot;: 5,
+  &quot;collector&quot;: {&quot;mode&quot;: &quot;manual&quot;, &quot;interval_seconds&quot;: 0,
+                &quot;note&quot;: &quot;当前无自动采集运行（DA_PROBE_INTERVAL=0），榜单数据为手动/测试打点……&quot;},
+  &quot;updated_at&quot;: &quot;2026-12-10T02:57:49&quot;,
+  &quot;items&quot;: [{
+    &quot;model&quot;: &quot;gpt-4o-mini&quot;, &quot;vendor&quot;: &quot;openai&quot;, &quot;source&quot;: &quot;own-probe&quot;,
+    &quot;sample_count&quot;: 8, &quot;collected_at&quot;: &quot;2026-12-10T02:47:49&quot;,
+    &quot;sufficient&quot;: true, &quot;success_rate&quot;: 0.75,
+    &quot;real_reply_rate&quot;: 0.75, &quot;avg_latency_ms&quot;: 188.3, &quot;p95_latency_ms&quot;: 254.0,
+    &quot;note&quot;: &quot;近窗口真实探针聚合&quot;
+  }],
+  &quot;note&quot;: &quot;榜单仅使用本站自有探针真实数据（own-probe）……样本不足的条目已显式标注。&quot;
+}
+</code></pre>
+<h3 id="mainpy">main.py 注册说明</h3>
+<p>E5 批次<strong>无需新增 main.py 注册行</strong>：<code>GET /api/market/models/{name}</code> 与
+<code>GET /api/market/leaderboard</code> 挂在既有 <code>market.router</code> 上
+（<code>app/main.py:309</code> <code>app.include_router(market.router)</code>，E1 起已注册；E48 校订行号 296→309）；
+新建文件 <code>app/services/probe.py</code> 为纯服务层模块，不产生路由注册。</p>
+<h2 id="t-p2-05">外部数据源接入审计（T-P2-05，诚实声明）</h2>
+<p><strong>结论：榜单数据来源仅自有探针，全链路无任何外部榜单数据源接入。</strong></p>
+<p>审计范围与方法（2026-12-10，E6 批次复核）：</p>
+<table>
+<thead>
+<tr>
+<th>审计项</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据写入途径</td>
+<td><code>probes</code> 表仅由真实探测打点写入：① <code>POST /api/admin/probe/run</code>（运维手动触发，<code>app/probe.run_probe_cycle</code>）；② 后台调度 <code>app/probe.start_probe_scheduler</code>（仅 <code>DA_PROBE_INTERVAL&gt;0</code> 时启用）。无任何「导入外部榜单/评测结果」的写入路径</td>
+</tr>
+<tr>
+<td>聚合服务</td>
+<td><code>app/services/probe.py</code> 只读聚合 <code>probes</code> 表（SQLAlchemy 查询），<strong>不 import 任何网络客户端库</strong>（requests/httpx/urllib/socket/aiohttp 均未引用），无出站请求能力 —— 由 <code>tests/test_market_leaderboard_page.py::test_probe_service_no_external_network_imports</code> 静态审计守护</td>
+</tr>
+<tr>
+<td>前端榜单页</td>
+<td><code>static/market.html</code> 榜单区块仅 <code>fetch('/api/market/leaderboard')</code>（站内相对路径），渲染 <code>source="own-probe"</code> 与样本量/采集时间，<strong>不请求任何第三方域名，不内嵌外部榜单数据</strong></td>
+</tr>
+<tr>
+<td>采集模式</td>
+<td>默认部署 <code>DA_PROBE_INTERVAL=0</code>：自动采集<strong>默认关闭</strong>，榜单数据来自手动打点；响应 <code>collector</code> 字段如实回显当前模式（<code>manual</code>/<code>scheduled</code>），页面同步展示</td>
+</tr>
+<tr>
+<td>样本不足口径</td>
+<td><code>sample_count &lt; min_samples</code>（默认 5）时 API 置 <code>sufficient=false</code>、派生指标 null、note 显式标注「样本不足」；前端对 <code>sufficient=false</code> 条目只显示样本量与标注，不展示成功率/延迟（小样本不冒充统计结论）</td>
+</tr>
+</tbody>
+</table>
+<p>若未来引入任何外部数据源，必须先在本节登记来源、许可与口径，并让 API
+响应的 <code>source</code> 字段如实区分（如 <code>external:&lt;name&gt;</code>）——当前 <code>source</code>
+恒为 <code>own-probe</code>。</p>
+<h2 id="t-p2-05staticmarkethtml">榜单页前端呈现（T-P2-05，static/market.html）</h2>
+<ul>
+<li>「模型榜单（自有探针实测）」区块：只读渲染 <code>GET /api/market/leaderboard</code>，无任何编辑/上传入口；</li>
+<li>每行展示：模型 / 厂商 / 样本量 / 最新采集时间 (UTC) / 成功率 / 平均延迟 / P95 / 口径标注；</li>
+<li><code>sufficient=false</code> 的条目显示「样本不足」徽标与其 note，派生指标列不渲染数值；</li>
+<li>页脚同步回显 API 的 <code>collector</code>（采集模式与 DA_PROBE_INTERVAL=0 说明）与全局 note（仅自有探针、无外部数据源）；</li>
+<li>榜单加载失败或空窗口时如实留空并说明原因，不引入外部数据兜底。</li>
+</ul>
+<h2 id="post-apimarketcode-samplet-p4-03-api">POST /api/market/code-sample（T-P4-03 生成代码 API）</h2>
+<p>公开接口（无需登录，全局 IP 限流 gw 桶）。按「模型 + 接入工具」输出可运行的接入代码片段，恒含 <strong>Base URL / Model ID / API Key 三要素</strong>。</p>
+<h3 id="_11">请求</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>string（≤128）</td>
+<td>必填，Model ID；<strong>只读 models 表</strong>，未收录 404（不虚构模型）</td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td>string</td>
+<td>必填，接入工具白名单（见下），未收录 422</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>三形态：<code>export</code>（shell 环境变量，默认）/ <code>env</code>（.env 文件）/ <code>inline</code>（直接写入代码或配置）；未收录 422</td>
+</tr>
+<tr>
+<td><code>base_url</code></td>
+<td>string（≤256）</td>
+<td>可选；需 <code>http(s)://</code> 开头且不含引号/反斜杠/反引号/<code>$</code>/尖括号/空白等字符（防注入白名单），非法 422；未提供时输出占位域名 <code>https://your-domain.example</code> 并标记 <code>base_url_is_placeholder=true</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="docs04-t-p8-01">工具清单（普查 docs/04 §T-P8-01「工具接入页」口径 + 通用接入）</h3>
+<table>
+<thead>
+<tr>
+<th>tool</th>
+<th>工具</th>
+<th>协议</th>
+<th>端点</th>
+<th>inline 形态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-code</code></td>
+<td>Claude Code</td>
+<td>Anthropic</td>
+<td><code>/v1/messages</code></td>
+<td><code>ANTHROPIC_*</code> 命令行前缀直传</td>
+</tr>
+<tr>
+<td><code>codex</code></td>
+<td>Codex CLI</td>
+<td>OpenAI</td>
+<td><code>/v1/chat/completions</code></td>
+<td><code>OPENAI_*</code> 命令行前缀直传</td>
+</tr>
+<tr>
+<td><code>cursor</code> / <code>cherry-studio</code> / <code>openclaw</code> / <code>cline</code> / <code>immersive-translate</code></td>
+<td>GUI 客户端</td>
+<td>OpenAI 兼容</td>
+<td><code>/v1/chat/completions</code></td>
+<td>JSON 配置片段</td>
+</tr>
+<tr>
+<td><code>openai-sdk</code></td>
+<td>Python OpenAI SDK</td>
+<td>OpenAI</td>
+<td><code>/v1/chat/completions</code></td>
+<td>值直接入代码</td>
+</tr>
+<tr>
+<td><code>curl</code></td>
+<td>curl</td>
+<td>OpenAI</td>
+<td><code>/v1/chat/completions</code></td>
+<td>值直接入命令</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_12">响应</h3>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;sample&quot;: {
+    &quot;model&quot;: &quot;gpt-4o-mini&quot;, &quot;model_vendor&quot;: &quot;openai&quot;,
+    &quot;tool&quot;: &quot;curl&quot;, &quot;tool_label&quot;: &quot;curl&quot;, &quot;tool_kind&quot;: &quot;code&quot;,
+    &quot;format&quot;: &quot;export&quot;, &quot;protocol&quot;: &quot;openai&quot;, &quot;endpoint&quot;: &quot;/v1/chat/completions&quot;,
+    &quot;base_url&quot;: &quot;https://api.example.com&quot;, &quot;base_url_is_placeholder&quot;: false,
+    &quot;key&quot;: &quot;sk-xxxx&quot;, &quot;key_note&quot;: &quot;sk-xxxx 为占位符。API Key 请登录控制台「API 密钥」页自助创建；本接口不接收也不回显任何真实 Key。&quot;,
+    &quot;note&quot;: &quot;&quot;, &quot;code&quot;: &quot;……&quot;,
+    &quot;tools&quot;: [{&quot;code&quot;: &quot;claude-code&quot;, &quot;label&quot;: &quot;Claude Code&quot;, &quot;kind&quot;: &quot;cli&quot;}, &quot;……&quot;],
+    &quot;formats&quot;: [&quot;export&quot;, &quot;env&quot;, &quot;inline&quot;]
+  }
+}
+</code></pre>
+<h3 id="_13">安全口径（防泄漏 / 防注入）</h3>
+<ul>
+<li><strong>API Key 恒为占位符 <code>sk-xxxx</code></strong>：请求体刻意不设 key 字段（pydantic 模型），结构上杜绝真实 Key 进出本接口；<code>key_note</code> 引导用户从控制台自助创建（T-P1-04）。</li>
+<li><strong>模板为纯字符串常量渲染</strong>（<code>services/codegen.py::_render</code>，仅 <code>{{key}}</code> 占位符替换），无 eval / 无 jinja2。</li>
+<li><code>base_url</code> 经字符白名单校验（scheme + 禁用引号/反斜杠/反引号/<code>$</code>/尖括号/空白）；Model ID 来自 models 表（DB 唯一约束），嵌入前再做危险字符拒收兜底。</li>
+</ul>
+<h3 id="staticmarkethtml">前端入口（static/market.html）</h3>
+<p>详情面板新增「获取接入代码」区块（<code>data-testid="codegen-section"</code>）：工具 + 形态下拉，<code>genCodeSample()</code> 只读调用本接口（<code>base_url</code> 取 <code>location.origin</code>），结果经转义渲染，<code>key_note</code>/<code>note</code> 同步展示；保持站内相对请求、零第三方资源。</p>
+<p>验收用例：<code>tests/test_market_codegen.py</code>（三形态渲染 / 占位符不回显 / 白名单 422 / 未知模型 404 / 模型真实性随 models 表增删 / 前端接线静态断言）。</p>
+<h2 id="t-p18-06-e9-bill">T-P18-06 计费口径公示扩展矩阵（E9 BILL）</h2>
+<p>公示入口仍是 <code>static/trust.html</code> + <code>GET /api/trust/pricing-caliber</code>，<strong>不新增第二份价格数值源</strong>：
+扩展矩阵只消费该接口已有的 <code>models_unit_prices</code>、<code>billing_caliber</code> 字段；未实现项灰显（tag--muted + help）。</p>
+<table>
+<thead>
+<tr>
+<th>公示项</th>
+<th>真实状态</th>
+<th>依据 / 口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>缓存写入 / 读取价</td>
+<td>已实现</td>
+<td>单价直接读 <code>models.price_cache_write / price_cache_read</code>，在下方五类单价表展示，与 <code>pricing.compute_cost</code> 同源；<code>cache_write</code> 当前请求侧常为 0（见 <code>billing_caliber.cache_write</code>）</td>
+</tr>
+<tr>
+<td>缓存 TTL 差异计价</td>
+<td>已实现（默认关闭）</td>
+<td>同源回显 <code>billing_caliber.cache_ttl</code>；配置 <code>models.price_cache_write_1h</code> 后 1h 缓存写按该单价、其余按 5m 单价，未配置时按 <code>price_cache_write</code> 计</td>
+</tr>
+<tr>
+<td>Batch 50% 折扣</td>
+<td>已实现（默认关闭）</td>
+<td>同源回显 <code>billing_caliber.batch_discount</code>；配置 <code>models.batch_discount_pct</code> 后异步 Batch 通道按 <code>(1-pct/100)</code> 折扣（50% 为对标参考值，实际按配置值），同步 HTTP 通道永不折扣</td>
+</tr>
+<tr>
+<td>Fast 加价与降级</td>
+<td>未实现</td>
+<td>pricing.py 无 Fast 倍率，网关无 Fast 档位 / ramp 超限降级计费；当前只有分组倍率</td>
+</tr>
+<tr>
+<td>400/401/403/429/5xx 不计费</td>
+<td>已实现</td>
+<td>鉴权 / 限流 / 参数错误不进入结算链路；上游失败 <code>logs.cost=0</code> 且预扣全额 refund</td>
+</tr>
+<tr>
+<td>200 全额计费</td>
+<td>已实现</td>
+<td>成功交付按实际用量结算（<code>logs.cost</code>）</td>
+</tr>
+<tr>
+<td>499 全额计费</td>
+<td>未实现</td>
+<td>无 499 独立状态码与全额计费规则；流式断连按已交付内容结算，不编造 499 全额计费</td>
+</tr>
+</tbody>
+</table>
+<p>验收：<code>tests/test_e9_billing_caliber_page.py</code>（接口同源字段 + 页面接线 + 未实现项灰显 + 代码事实校验）。</p></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
