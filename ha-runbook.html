@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="ha-runbook-da-hub-token">高可用（HA）部署 Runbook —— DA-Hub / Token 中转站</h1>
+<blockquote>
+<p>对应商用路线图「HA：单服务器/单 PG/单进程，无 DB 主从」的演进版。
+现状：业务数据已从本地 <code>da-hub-pg</code> 容器迁至<strong>腾讯云 CDB 共享实例</strong>，采用「主库写 + 定时同步副库 + 副库读」模式（与 AML / GEO 同模式，多系统共用主副，后续再剥离）。</p>
+</blockquote>
+<hr />
+<h2 id="1">1. 数据库架构（生产）</h2>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>实例</th>
+<th>外网地址</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主库（写）</td>
+<td><code>postgres-7epa9js4</code></td>
+<td><code>sh-postgres-7epa9js4.sql.tencentcdb.com:22100</code></td>
+<td>鉴权/计费/配额/支付/租户等强一致读写</td>
+</tr>
+<tr>
+<td>副库（读）</td>
+<td><code>postgres-ry165v3e</code></td>
+<td><code>sh-postgres-ry165v3e.sql.tencentcdb.com:26240</code></td>
+<td>历史报表/批量导出等可容忍延迟的读</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>同步方式</strong>：主→副为<strong>定时批量同步</strong>（ETL），<strong>非流复制</strong>。副库数据存在显著延迟（可达数小时），严禁在副库做实时/强一致读。</li>
+<li><strong>隔离策略</strong>：DA-Hub 在共享主库上使用<strong>独立数据库 <code>dahub_proxy</code> + 最小权限角色 <code>dahub_proxy_app</code></strong>，与实例上其他系统（fw-platform / AML）的库/角色隔离，降低共享底座的爆炸半径。副本另设只读角色 <code>dahub_proxy_ro</code>。</li>
+<li><strong>爆炸半径</strong>：多系统共用同一 CDB 实例，任一系统打满连接/CPU/IO 会互相影响；这是已知权衡，待后续按系统剥离独立实例。</li>
+</ul>
+<p>配套脚本：<code>deploy/setup_cdb_dahub.sql</code>（主库库+角色）、<code>deploy/setup_cdb_dahub_replica.sql</code>（副本只读角色，首次同步后执行）、<code>deploy/.env.cdb.example</code>（环境变量示例）、<code>deploy/pgbouncer.ini</code>（连接池模板）。</p>
+<hr />
+<h2 id="2">2. 应用层读写分离</h2>
+<p><code>app/db.py</code> 提供两个依赖：
+- <code>get_db()</code>：主库会话（默认），用于所有写与强一致读（鉴权、余额/配额判断、刚写入数据的回读）。
+- <code>get_db_ro()</code>：只读副本会话。<strong>未配置 <code>DA_DATABASE_URL_RO</code> 或 <code>DA_READ_REPLICA≠1</code> 时自动回落主库，零行为变化</strong>。</p>
+<p>已路由到副本的端点（均属可容忍延迟的历史读）：
+- <code>GET /admin/logs/export</code>、<code>/admin/audit/export</code>、<code>/admin/invoices/export</code>（批量导出）
+- <code>GET /admin/usage/summary</code>（用量汇总，历史聚合）</p>
+<p><strong>严禁路由到副本</strong>：鉴权、计费扣减、配额变更、支付、刚创建/修改数据的回读。</p>
+<hr />
+<h2 id="3-cdb">3. 连接治理（防打满 CDB）</h2>
+<ul>
+<li>CDB 实例 <code>max_connections</code> 是稀缺资源（多系统共用）。当前每进程 <code>pool_size=10 + max_overflow=20</code>。</li>
+<li><strong>强烈建议前置 PgBouncer（transaction 模式）</strong>（<code>deploy/pgbouncer.ini</code>）：应用 <code>DA_DATABASE_URL</code> 指向 <code>127.0.0.1:6432</code>，由 PgBouncer 复用到底层连接。主/副各一条 database 映射（dbname <code>dahub_proxy</code> / <code>dahub_proxy_ro</code>）。</li>
+<li>多实例（gunicorn 5 worker × N 主机）时务必经 PgBouncer，否则连接数 = 实例数 × worker × 30。</li>
+</ul>
+<hr />
+<h2 id="4">4. 网络与安全</h2>
+<ul>
+<li><strong>SSL</strong>：CDB 强制 <code>sslmode=require</code>。<code>app/db.py</code> 对远程 URL 自动补 <code>?sslmode=require</code>；环境变量里也建议显式写全。</li>
+<li><strong>内网优先</strong>：应用若在 Lighthouse，经公网地址访问 CDB 有延迟+出流量费+暴露面。建议用<strong>云联网/内网互联</strong>走内网 <code>172.17.0.16:5432</code>（主），降低延迟与暴露。</li>
+<li><strong>安全组收口</strong>：<code>7epa9js4</code> 当前入站 <code>0.0.0.0/0 ACCEPT:22100</code> 过宽，应改为仅放行应用服务器 IP；<code>ry165v3e</code> 同理仅放行应用与运维 IP。</li>
+</ul>
+<hr />
+<h2 id="5">5. 备份与容灾</h2>
+<ul>
+<li><strong>CDB 自动备份 + PITR（日志备份）</strong>：在腾讯云控制台开启，保留期按商用合规拉长（计费/审计数据建议 ≥30 天，可更长）。</li>
+<li><strong>应用层逻辑备份</strong>：<code>deploy/backup.sh</code> 已支持 CDB（解析 <code>DA_DATABASE_URL</code>，远程走宿主机 <code>pg_dump</code>；本地容器走 <code>docker exec</code>）。备份走<strong>主库</strong>保证一致性。保留 30 份，密钥/凭据覆盖式 latest，异地 <code>DA_OFFSITE_TARGET</code> 保留。</li>
+<li>副本数据由同步产生，不单独备份（恢复以主库 + CDB 自动备份为准）。</li>
+</ul>
+<hr />
+<h2 id="6">6. 监控与告警</h2>
+<ul>
+<li>CDB 控制台指标：连接使用率、CPU、内存、磁盘、IOPS、<strong>副本同步延迟/状态</strong>、慢查询。</li>
+<li><strong>关键告警</strong>：连接数 &gt;80%、CPU &gt;80%、磁盘 &gt;80%、副本同步失败/延迟过大。</li>
+<li>应用侧：<code>/readyz</code> 探主库 <code>SELECT 1</code> + Redis 往返；<code>deploy/monitor/</code> 已有 Prometheus 指标与告警规则，按需接 CDB 指标。</li>
+</ul>
+<hr />
+<h2 id="7">7. 故障切换</h2>
+<ul>
+<li>主库故障：CDB 托管高可用（若为高可用版）自动 VIP 切换；若为独立只读实例，需在腾讯云<strong>提升副本</strong>为新主，并改 <code>DA_DATABASE_URL</code>（或经 PgBouncer 改后端目标）指向新地址，再 <code>systemctl restart da-hub</code>。</li>
+<li>副本故障/延迟过大：设 <code>DA_READ_REPLICA=0</code> 或清空 <code>DA_DATABASE_URL_RO</code>，所有读回落主库，<code>systemctl restart da-hub</code>。</li>
+<li>回滚：代码层 <code>deploy/rollback.sh</code>；数据库按 <code>DA_DATABASE_URL</code> 自动判定模式，PG 模式走停服→预快照→重建 schema→导入→<code>readyz</code> 校验。</li>
+</ul>
+<hr />
+<h2 id="8">8. 渐进式增强顺序（建议）</h2>
+<ol>
+<li><strong>隔离落地</strong>：跑 <code>setup_cdb_dahub.sql</code> + <code>setup_cdb_dahub_replica.sql</code>，配置 <code>.env.cdb.example</code> 中的 <code>DA_DATABASE_URL</code> / <code>DA_DATABASE_URL_RO</code> / <code>DA_READ_REPLICA=1</code>。</li>
+<li><strong>连接池</strong>：部署 PgBouncer（transaction 模式），应用经 <code>127.0.0.1:6432</code> 连接。</li>
+<li><strong>安全</strong>：安全组收口到应用 IP；确认 sslmode=require。</li>
+<li><strong>备份</strong>：开启 CDB 自动备份+PITR，验证 <code>backup.sh</code> 对 CDB 跑通、<code>DA_OFFSITE_TARGET</code> 异地同步。</li>
+<li><strong>监控</strong>：接 CDB 指标告警（尤其连接数与副本状态）。</li>
+<li><strong>后续剥离</strong>：各系统独立 CDB 实例，彻底消除共享爆炸半径。</li>
+</ol>
+<hr />
+<h2 id="9">9. 待外部资源</h2>
+<ul>
+<li>多系统剥离独立 CDB 实例的预算（根除共享风险）。</li>
+<li>云联网/内网互联开通（走内网访问 CDB）。</li>
+<li>安全组精细化（需控制台操作）。</li>
+</ul>
+<hr />
+<h2 id="10-rtorpo-t-p16-01">10. RTO/RPO 分级（T-P16-01）</h2>
+<blockquote>
+<p>口径：RPO = 故障时刻可容忍的最大数据丢失量；RTO = 故障发生到业务恢复的最长可接受时间。
+分级目标为<strong>目标值</strong>；「现状达成」列如实反映当前 <code>deploy/</code> 配置能力，未落地项标「待配置」。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>分级</th>
+<th>覆盖数据</th>
+<th>RPO 目标</th>
+<th>RTO 目标</th>
+<th>现状手段</th>
+<th>现状达成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>核心档</strong></td>
+<td>计费/账单、鉴权与 API Key、配额台账、支付与充值、审计哈希链（PG 主库 <code>dahub_proxy</code>）</td>
+<td><strong>&lt; 1min</strong></td>
+<td><strong>&lt; 15min</strong></td>
+<td>CDB 自动备份 + PITR 日志备份；<code>deploy/backup.sh</code> 每日逻辑备份（保留 30 份）；故障时提升副本/改 <code>DA_DATABASE_URL</code> + <code>systemctl restart da-hub</code></td>
+<td><strong>部分待配置</strong>：PITR 需在腾讯云控制台确认开启且日志备份粒度支撑 &lt;1min（待配置确认）；切换目前为人工步骤（无自动 failover），15min 依赖演练熟练度</td>
+</tr>
+<tr>
+<td><strong>重要档</strong></td>
+<td>Redis 会话/限流计数/语义缓存（<code>da:metrics:*</code>、session 等）</td>
+<td>待定</td>
+<td>待定</td>
+<td><code>deploy/backup.sh</code> 触发 Redis BGSAVE 落 RDB，恢复配合 AOF；Redis 丢失可重建（限流/缓存）</td>
+<td>待定（待按业务确认可容忍丢失窗口后定值）</td>
+</tr>
+<tr>
+<td><strong>一般档</strong></td>
+<td>访问日志、导出文件（logs/audit/invoices export）、监控时序</td>
+<td>待定</td>
+<td>待定</td>
+<td>日志可按需从主库/对象存储重导出；监控数据可丢弃重采</td>
+<td>待定（可接受从源重建，优先级最低）</td>
+</tr>
+</tbody>
+</table>
+<p>说明：
+- <strong>副库（<code>dahub_proxy_ro</code>）为定时批量同步（非流复制），延迟可达数小时，不能作为核心档 RPO 的达成手段</strong>——核心档 RPO 只能靠 CDB PITR + 主库备份保障。
+- 核心档 RTO 的关键路径：故障发现（<code>deploy/monitor/</code> 告警 + <code>/readyz</code>）→ 提升副本或指向备份恢复实例 → 修改 <code>DA_DATABASE_URL</code>（或 PgBouncer 后端）→ <code>systemctl restart da-hub</code> → <code>readyz</code> 校验。
+- 本地开发/单机历史模式（SQLite 回退快照）不承诺核心档 RPO/RTO，仅作为 PG 主备份失败时的降级回退。</p>
+<h2 id="11">11. 备份与恢复步骤</h2>
+<h3 id="111-deploybackupsh">11.1 备份（现状，<code>deploy/backup.sh</code>）</h3>
+<ol>
+<li><strong>PG 主备份</strong>：解析 <code>DA_DATABASE_URL</code>；本地容器走 <code>docker exec pg_dump</code>，云 CDB 走宿主机 <code>pg_dump</code>（<strong>备份走主库</strong>保证一致性）→ <code>/var/backups/da-hub/da_hub.pg.&lt;TS&gt;.sql</code>。</li>
+<li><strong>SQLite 回退快照</strong>：<code>sqlite3 .backup</code> 在线一致快照（仅历史回退）。</li>
+<li><strong>密钥/凭据/配置</strong>：<code>/etc/da-hub.env</code>、<code>da_hub.creds</code>、<code>da_hub.token</code>、<code>.env</code> → 覆盖式 <code>latest</code>。</li>
+<li><strong>Redis</strong>：触发 BGSAVE 落 RDB（恢复配合 AOF）。</li>
+<li><strong>保留策略</strong>：DB 快照保留最近 <strong>30 份</strong>；异地同步由 <code>deploy/backup_offsite.sh</code> 按 <code>DA_OFFSITE_TARGET</code> 执行（保留期待配置确认）。</li>
+<li><strong>云侧</strong>：CDB 自动备份 + PITR 在控制台开启，计费/审计数据保留期建议 ≥30 天（具体天数待配置确认）。</li>
+</ol>
+<h3 id="112-deployrestore_drillsh">11.2 恢复演练（现状，<code>deploy/restore_drill.sh</code>）</h3>
+<p>把最新 <code>da_hub.pg.*.sql</code> 恢复到独立临时演练库，逐表比对行数与表数量（users/tokens/models + schema 总数），全程不触碰生产库；有差异退出码 2，供 cron/监控捕获。SQLite 模式自动 SKIP。</p>
+<h3 id="113-rto-15min">11.3 核心档恢复步骤（目标 RTO &lt; 15min）</h3>
+<ol>
+<li>确认故障范围（<code>deploy/ha_failover_drill.sh --check</code> / <code>--check-lag</code>，LAG 阈值 WARN 5s / CRIT 30s）。</li>
+<li>二选一：
+   - <strong>主库可恢复</strong>：用 CDB PITR/最新 <code>pg_dump</code> 恢复到新实例（参考 <code>deploy/rollback.sh</code>：停服 → 预快照 → 重建 schema → 导入 → <code>readyz</code> 校验）。
+   - <strong>提升副本</strong>：腾讯云控制台提升只读副本为新主。</li>
+<li>修改 <code>DA_DATABASE_URL</code>（推荐经 PgBouncer 改后端目标，应用侧零改动）。</li>
+<li><code>systemctl restart da-hub</code>，校验 <code>/readyz</code>（探主库 <code>SELECT 1</code> + Redis 往返）。</li>
+<li>复核计费/配额：跑 <code>deploy/reconcile.sh</code> 核对账实一致，缺口按 RPO 窗口人工补账。</li>
+</ol>
+<h2 id="12">12. 演练计划（季度节奏）</h2>
+<table>
+<thead>
+<tr>
+<th>排期</th>
+<th>演练项目</th>
+<th>脚本/手段</th>
+<th>退出标准</th>
+<th>负责人</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每季度第 1 个月</td>
+<td>备份恢复演练（核心档 RPO/RTO 验证）</td>
+<td><code>deploy/restore_drill.sh</code> + 计时记录恢复耗时</td>
+<td>恢复成功且表/行数比对一致（退出码 0）；实测 RTO 记录入档并与 15min 目标对比</td>
+<td>待定</td>
+</tr>
+<tr>
+<td>每季度第 1 个月</td>
+<td>跨机高可用就绪检查</td>
+<td><code>deploy/ha_failover_drill.sh --check</code>（全只读）</td>
+<td>退出码 0，副本连接/凭据/连通性全 PASS</td>
+<td>待定</td>
+</tr>
+<tr>
+<td>每季度第 2 个月</td>
+<td>副本延迟与读回落演练</td>
+<td><code>deploy/ha_failover_drill.sh --check-lag</code>；演练置 <code>DA_READ_REPLICA=0</code> 回落主库</td>
+<td>LAG 未超 CRIT（30s）；回落主库后 <code>readyz</code> 正常</td>
+<td>待定</td>
+</tr>
+<tr>
+<td>每季度第 2 个月</td>
+<td>上游渠道熔断切换演练</td>
+<td><code>deploy/ha_failover_drill.sh --simulate-upstream &lt;channel_id&gt;</code></td>
+<td>熔断后网关按降级路径返回，退出码 0</td>
+<td>待定</td>
+</tr>
+<tr>
+<td>每季度第 3 个月</td>
+<td>审计完整性演练</td>
+<td><code>deploy/ha_failover_drill.sh --verify-audit</code></td>
+<td>审计哈希链校验通过</td>
+<td>待定</td>
+</tr>
+<tr>
+<td>每季度第 3 个月</td>
+<td>异地备份可用性抽查</td>
+<td>从 <code>DA_OFFSITE_TARGET</code> 抽取最近 1 份快照走 §11.2 恢复</td>
+<td>异地副本可恢复</td>
+<td>待定</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>每次演练产出记录（时间、耗时、问题、整改项），归档至本文件附注或运维工单；连续两季度达标后核心档 RTO 目标可评审收紧。</li>
+<li>建议将 <code>restore_drill.sh</code> 纳入月度 cron（<strong>待配置</strong>：当前未部署定时演练任务）。</li>
+</ul>
+<h2 id="13">13. 回切流程（故障切换后的主库回切）</h2>
+<ol>
+<li><strong>前置确认</strong>：原主库已修复且数据完整；回切窗口选业务低峰（回切期间有短暂只读/中断）。</li>
+<li><strong>数据补齐</strong>：以当前主（提升后的副本/恢复实例）为权威源，将回切期间增量同步回原主库（PG 侧重建复制/重导；由于现状为定时同步模式，<strong>建议直接以现主继续服务、原主降级为副本</strong>，仅在有强回切需求时执行本节）。</li>
+<li><strong>切换连接</strong>：经 PgBouncer 修改后端目标指向原主库地址，或更新 <code>DA_DATABASE_URL</code>。</li>
+<li><strong>重启与校验</strong>：<code>systemctl restart da-hub</code> → <code>/readyz</code> 通过 → <code>deploy/reconcile.sh</code> 核对账实一致 → 抽样验证鉴权/计费/配额写路径。</li>
+<li><strong>收尾</strong>：恢复副本只读角色（<code>dahub_proxy_ro</code>）与定时同步；记录回切耗时与问题；<code>deploy/backup.sh</code> 手动触发一次全量备份确认链路正常。</li>
+</ol>
+<h2 id="14-3-2-1-t-p16-03">14. 3-2-1 备份技术就绪（T-P16-03，沙箱诚实边界版）</h2>
+<blockquote>
+<p>3-2-1 口径：<strong>3 份副本 / 2 种介质 / 1 份异地离线（WORM 防篡改）</strong>。
+本节为 T-P16-01 RTO/RPO 分级（§10）的备份面落地：核心档 RPO 依赖 CDB PITR
++ 本节多副本编排；RTO 依赖本节恢复演练的熟练度与留证。</p>
+</blockquote>
+<h3 id="141">14.1 编排与配置</h3>
+<ul>
+<li>编排脚本：<code>deploy/backup_321.sh</code>（备份源 → 三副本派发 → 逐文件 SHA-256
+  manifest → 三副本备份即校验 → 异地离线副本 WORM 尽力锁定 → 保留策略清理）。</li>
+<li>配置模板：<code>deploy/backup_321.conf</code>（备份源 / 双介质目录 / 异地目标 / WORM
+  开关 / 保留次数 / 频率 cron 示例），同名环境变量 <code>DA321_*</code> 可覆盖（演练/CI 用）。</li>
+<li>子命令：<code>--verify-dir DIR</code>（对指定副本运行目录逐文件校验，篡改退出码 2）、
+  <code>--restore-from DIR --restore-dest DIR</code>（恢复 + 逐文件校验 + SQLite
+  integrity_check）。</li>
+</ul>
+<h3 id="142-3-2-1">14.2 3-2-1 映射（生产目标模板）</h3>
+<table>
+<thead>
+<tr>
+<th>副本</th>
+<th>介质</th>
+<th>生产目标（待运维接入）</th>
+<th>现状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>副本 1</td>
+<td>本机介质</td>
+<td><code>/var/backups/da-hub/321/media1</code>（主备份落点，<code>backup.sh</code> 先产出 pg_dump/凭据/RDB）</td>
+<td>脚本/配置就绪</td>
+</tr>
+<tr>
+<td>副本 2</td>
+<td>第二介质</td>
+<td><code>/mnt/da-hub-backup-media2/321</code>（建议 NAS / 对象存储挂载 / 外置盘，须与本机介质不同物理介质）</td>
+<td><strong>配置就绪、生产介质待运维接入</strong></td>
+</tr>
+<tr>
+<td>副本 3</td>
+<td>异地离线</td>
+<td><code>/mnt/da-hub-offsite/321</code> 或 rsync 远程主机 / 对象存储 + WORM</td>
+<td><strong>配置就绪、生产介质待运维接入</strong></td>
+</tr>
+</tbody>
+</table>
+<p>频率（cron 示例见 <code>backup_321.conf</code>）：每日 02:10 <code>backup.sh &amp;&amp; backup_321.sh</code>；
+每周日 03:30 恢复演练抽查（<code>drill_321.sh</code> 或从异地副本抽取走 §11.2）。定时
+任务<strong>待配置</strong>（与 §12 restore_drill 月度 cron 一并接入 <code>install_cron.sh</code>）。</p>
+<h3 id="143-worm">14.3 WORM 锁定技术就绪</h3>
+<ul>
+<li><strong>生产方案（目标态）：S3 Object Lock</strong>——存储桶启用版本控制 + Object
+  Lock；异地离线副本上_OBJECT_LOCK 模式建议 <strong>COMPLIANCE</strong>（治理期无法缩短），
+  retention ≥ 备份保留期（本编排 12 次运行 × 每日 ≈ 12 天，计费/审计按合规
+  要求 ≥30 天）；对象存储侧同时开启跨区域复制满足「异地」要素。此为环境
+  动作：<strong>待运维开通合规模式桶后接入 <code>DA321_OFFSITE_DIR</code></strong>。</li>
+<li><strong>本地降级模拟（当前沙箱已验证）</strong>：文件系统不可变位——Linux <code>chattr +i</code>
+  / macOS <code>chflags uchange</code>，由 <code>backup_321.sh</code> 对异地副本逐文件尽力设置；
+  不支持或无权限时如实记录 <code>worm=unsupported</code>，不伪造。保留策略清理前先
+  尽力解锁（<code>chflags nouchange</code> / <code>chattr -i</code>），失败则保留并记录。</li>
+<li><strong>诚实边界</strong>：本地不可变位可被 root 移除，仅防误删/误写，不等价于 S3
+  Object Lock COMPLIANCE 模式；生产合规判定以对象存储 WORM 为准。</li>
+</ul>
+<h3 id="144-deploydrill_321sh">14.4 恢复演练（<code>deploy/drill_321.sh</code>）</h3>
+<p>全流程：临时工作区造库（sqlite 样库 + 凭据）→ <code>backup_321.sh</code> 真实 3-2-1
+备份 → <strong>篡改注入</strong>（介质 1 副本被改必须被逐文件校验捕获）→ <strong>灾难注入</strong>
+（删除原始库 + 介质 1 整目录）→ 从异地离线副本恢复（SHA-256 + sqlite
+integrity_check）→ 数据一致性（行数/样值/凭据与备份时基线比对）→ 报告留证
+（<code>DA_DRILL_EVIDENCE</code> 指定报告路径，实测耗时/RTO 计入）。</p>
+<h3 id="145">14.5 演练记录</h3>
+<table>
+<thead>
+<tr>
+<th>日期</th>
+<th>环境</th>
+<th>环节结果</th>
+<th>耗时</th>
+<th>问题/整改</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-10</td>
+<td>macOS 沙箱（本地目录模拟双介质 + 异地离线，WORM=chflags uchange applied）</td>
+<td>备份三副本校验通过；篡改注入被捕获（exit 2）；介质 1 损毁后从异地副本恢复成功；sqlite integrity_check=ok，users/tokens 行数、quota 合计、凭据逐字节与基线一致</td>
+<td>全流程 2s（恢复 1s）</td>
+<td>初次联调修复：conf 覆盖环境变量优先级、<code>local</code> 顺序展开、restore 参数解析；无遗留阻塞项。生产介质接入后需在真实目标重跑并补录 RTO</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>诚实声明：上表为<strong>沙箱演练</strong>（编排/校验/恢复链路验证），生产介质与异地
+离线目标未接入前，平台整体 3-2-1 处于「配置就绪、生产介质待运维接入」
+状态；生产演练按 §12 季度节奏执行并补录本表。</p>
+</blockquote></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
