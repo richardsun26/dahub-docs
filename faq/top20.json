@@ -1,0 +1,258 @@
+{
+  "schema": "da-hub.faq/v1",
+  "generated_at": "2026-12-10",
+  "ranking_basis": "从 docs/openapi.json 的公开/用户端点与 docs/error-codes-and-copy-baseline.md 的真实 status/detail 归纳的排查优先级；平台未提供真实工单频次统计，故不冒充“真实 Top20 频次”。",
+  "source_notes": {
+    "openapi": "docs/openapi.json（只读，未修改）",
+    "error_codes": "docs/error-codes-and-copy-baseline.md（E9 统一错误码与文案基线）",
+    "evidence": "每条答案的 evidence 以 token 为权威锚点（硬断言：文件存在且 token 出现在目标文件中）；line_hint 仅为 2026-12-10 E13 快照行号的人类提示，不参与硬断言，其他泳道插入代码导致行号漂移不算证据失效。"
+  },
+  "items": [
+    {
+      "id": "FAQ-01",
+      "rank": 1,
+      "question": "调用 /v1/messages 返回 401：Missing API key / Invalid or disabled token / Token expired，分别是什么意思？",
+      "answer": "三者分别是：未带 Authorization Bearer Key；Key 的 HMAC 索引查不到或 token/user 被停用；Key 已过 expired_at。处理：重新粘贴平台签发的 sk- Key、确认未在控制台 revoke、检查 expired_at；不要用模型厂商的 Key 直接调平台。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages", "/api/me/tokens"],
+      "evidence": [
+        {"file": "app/dependencies.py", "line_hint": 39, "token": "Missing API key"},
+        {"file": "app/dependencies.py", "line_hint": 63, "token": "Invalid or disabled token"},
+        {"file": "app/dependencies.py", "line_hint": 65, "token": "Token expired"}
+      ]
+    },
+    {
+      "id": "FAQ-02",
+      "rank": 2,
+      "question": "请求返回 402 insufficient quota：钱包还有钱为什么被拒？",
+      "answer": "网关按“钱包余额 + 有效订阅剩余额度”与本次预估费用（含 reserve_factor 放大）比较，预估不足即 402 拒绝，不会部分放行。可在 /api/me/bills 与 /api/me/usage 核对当日消耗，再充值或等待订阅周期重置。",
+      "status": "implemented",
+      "openapi_paths": ["/api/me/bills", "/api/me/usage", "/v1/messages"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 1001, "token": "_check_and_reserve"},
+        {"file": "app/routers/gateway.py", "line_hint": 1041, "token": "insufficient quota"}
+      ]
+    },
+    {
+      "id": "FAQ-03",
+      "rank": 3,
+      "question": "免费额度用户为什么返回 402 free_quota_exhausted，不能自动转付费吗？",
+      "answer": "不能。存在 grant 流水的用户进入免费额度体系，预扣/结算只记 free_quota_ledger；余额不足以覆盖本次预扣时直接 402，平台不会自动扣钱包，也不会自动换模型。MCP 工具调用同样遵循该门禁。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages", "/v1/mcp/{server_name}"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 1023, "token": "free_quota_exhausted"},
+        {"file": "app/services/mcp_billing.py", "line_hint": 157, "token": "def check_budget"}
+      ]
+    },
+    {
+      "id": "FAQ-04",
+      "rank": 4,
+      "question": "403 model not allowed for this token / by your subscription plan 怎么解除？",
+      "answer": "前者是 Key 的 model_whitelist 未包含请求模型，后者是订阅套餐 model_whitelist 限制。请管理员调整 Key 或套餐白名单；不可用“换个模型名”绕过，网关以路由解析后的模型为准。",
+      "status": "implemented",
+      "openapi_paths": ["/api/me/tokens", "/v1/messages"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 1055, "token": "model not allowed for this token"},
+        {"file": "app/routers/gateway.py", "line_hint": 1073, "token": "model not allowed by your subscription plan"}
+      ]
+    },
+    {
+      "id": "FAQ-05",
+      "rank": 5,
+      "question": "429 限流来自哪里，Key 级还是套餐级？",
+      "answer": "两处都会限：Key 自身 rpm_limit/tpm_limit（按 Key 计数），以及套餐 rpm_limit/tpm_limit（按用户共享，所有 Key 合并计数）；另有全局 IP 限流。命中后计数写入指标，客户端应退避重试。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages", "/metrics"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 258, "token": "def _rate_ok"},
+        {"file": "app/routers/gateway.py", "line_hint": 291, "token": "plan_rpm"}
+      ]
+    },
+    {
+      "id": "FAQ-06",
+      "rank": 6,
+      "question": "400 input is required / invalid JSON body / body must be a JSON-RPC 2.0 object 如何排查？",
+      "answer": "chat 端点要求 messages 非空；MCP/A2A 端点要求请求体是合法 JSON 且 jsonrpc 字段为 \"2.0\"。检查 Content-Type: application/json、body 是否为对象而非数组、JSON-RPC 是否缺 jsonrpc/id。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages", "/v1/mcp/{server_name}", "/v1/a2a/{agent_name}"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 1305, "token": "input is required"},
+        {"file": "app/routers/mcp.py", "line_hint": 129, "token": "JSON-RPC 2.0 object"}
+      ]
+    },
+    {
+      "id": "FAQ-07",
+      "rank": 7,
+      "question": "MCP/A2A 返回 404：server/agent not found，但管理端列表里明明有？",
+      "answer": "网关按租户可见性查询：平台级 tenant_id=0 共享，其余仅本租户可见，且只按名称精确匹配。跨租户、名称写错或已删除都会 404（不泄露存在性）；请核对 /api/admin/mcp-servers 或 /api/admin/a2a-agents 中的 name。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/mcp/{server_name}", "/v1/a2a/{agent_name}", "/api/admin/mcp-servers"],
+      "evidence": [
+        {"file": "app/routers/mcp.py", "line_hint": 133, "token": "mcp server not found"},
+        {"file": "app/routers/mcp.py", "line_hint": 106, "token": "tenant_id=0"}
+      ]
+    },
+    {
+      "id": "FAQ-08",
+      "rank": 8,
+      "question": "上游超时/异常时网关返回什么？失败请求会扣费吗？",
+      "answer": "传输级失败返回 502（MCP 还会带 JSON-RPC -32603 错误体）；账本按“预扣 → 失败全额回补”处理，失败请求 logs.cost=0、账本净额 0，不扣钱包。重试请使用幂等键避免重复提交。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages", "/v1/mcp/{server_name}"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 1379, "token": "status_code=502"},
+        {"file": "app/services/mcp_billing.py", "line_hint": 185, "token": "def reserve"}
+      ]
+    },
+    {
+      "id": "FAQ-09",
+      "rank": 9,
+      "question": "SSE 流式输出卡住或不增量显示是平台问题吗？",
+      "answer": "网关键立 SSE 帧必须以空行结束，并显式关闭代理缓冲（X-Accel-Buffering: no）；如仍卡住，先排查客户端是否按 data: 行解析、nginx 是否额外缓冲。超时/断连会记失败日志。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages"],
+      "evidence": [
+        {"file": "app/routers/gateway.py", "line_hint": 305, "token": "SSE 事件必须以空行结束"},
+        {"file": "app/routers/gateway.py", "line_hint": 1506, "token": "text/event-stream"}
+      ]
+    },
+    {
+      "id": "FAQ-10",
+      "rank": 10,
+      "question": "缓存读写、Batch 50%、Fast 加价怎么计价？页面灰显是不是还没实现？",
+      "answer": "计价口径公示端点给出当前真实单价与倍率来源；缓存读写价按 logs 与 pricing 规则计算。Batch 50% 与 Fast 加价属于方案规划项，当前代码未实现，公示页灰显为“待实现”，不应按已生效口径结算。",
+      "status": "partial",
+      "openapi_paths": ["/api/trust/pricing-caliber", "/api/market/pricing"],
+      "evidence": [
+        {"file": "app/pricing.py", "line_hint": 7, "token": "def compute_cost"},
+        {"file": "app/routers/trust.py", "line_hint": 164, "token": "pricing-caliber"}
+      ],
+      "note": "Batch/Fast 未实现，公示页明确灰显；勿按规划价开票。"
+    },
+    {
+      "id": "FAQ-11",
+      "rank": 11,
+      "question": "账单金额和钱包扣款对不上，怎么自查？",
+      "answer": "对账恒等式是：钱包+免费额度账本净额（reserve+settle+refund）的绝对值 = logs.cost(status=0) 之和。可用内部对账报表逐用户看差异；差异超阈值说明扣费/回补链路有 bug，应提 P1 工单而非自行改账。",
+      "status": "implemented",
+      "openapi_paths": ["/api/me/bills", "/api/me/bills/export"],
+      "evidence": [
+        {"file": "app/billing.py", "line_hint": 233, "token": "def reconcile_internal"},
+        {"file": "app/billing.py", "line_hint": 151, "token": "def aggregate_usage"}
+      ]
+    },
+    {
+      "id": "FAQ-12",
+      "rank": 12,
+      "question": "支付成功但余额没到账，如何定位？",
+      "answer": "平台只认签名校验通过的 /api/pay/{method}/callback 回调；不支持的支付方式抛 unsupported payment method。请核对订单号、回调签名与渠道流水；离线支付需管理员核验通过后才入账。",
+      "status": "implemented",
+      "openapi_paths": ["/api/pay/{method}/callback", "/api/payment/offline/orders"],
+      "evidence": [
+        {"file": "app/routers/payment.py", "line_hint": 265, "token": "/api/pay/{method}/callback"},
+        {"file": "app/payment.py", "line_hint": 317, "token": "unsupported payment method"}
+      ]
+    },
+    {
+      "id": "FAQ-13",
+      "rank": 13,
+      "question": "发票/合同状态 draft、issued、paid、voided 分别代表什么？",
+      "answer": "draft 为充值时自动生成的依据草稿；issued 已开票；paid 已收款入账；voided 已作废。状态流转由管理端审核，作废后不可再开票；申请入口见用户中心发票页。",
+      "status": "implemented",
+      "openapi_paths": ["/api/me/invoices", "/api/admin/invoices/{iid}/issue"],
+      "evidence": [
+        {"file": "app/routers/admin.py", "line_hint": 1411, "token": "发票 / 合同"},
+        {"file": "app/routers/admin.py", "line_hint": 1465, "token": "draft → issued"}
+      ]
+    },
+    {
+      "id": "FAQ-14",
+      "rank": 14,
+      "question": "2FA 丢失后怎么重置？为什么提示“请先关闭”？",
+      "answer": "已启用时先走 /api/auth/2fa/verify 关闭再重新 setup；未启用却尝试 disable/verify 会报“两步验证未启用”。恢复码与 TOTP 均信封加密存储，管理员不持有明文。",
+      "status": "implemented",
+      "openapi_paths": ["/api/auth/2fa/setup", "/api/auth/2fa/verify", "/api/auth/2fa/disable"],
+      "evidence": [
+        {"file": "app/routers/auth.py", "line_hint": 451, "token": "如需重置请先关闭"},
+        {"file": "app/routers/auth.py", "line_hint": 492, "token": "两步验证未启用"}
+      ]
+    },
+    {
+      "id": "FAQ-15",
+      "rank": 15,
+      "question": "怀疑 Key 泄露，平台如何检测与一键轮换？",
+      "answer": "泄露检测同时用公开渠道特征匹配与 key_lookup HMAC 精确匹配（后者无误报）；命中后可一键轮换，旧 Key 立即失效，明文只在创建时显示一次。用户侧入口为 /api/me/tokens/{tid}/rotate。",
+      "status": "implemented",
+      "openapi_paths": ["/api/me/tokens/{tid}/rotate", "/api/me/tokens/{tid}/revoke"],
+      "evidence": [
+        {"file": "app/services/leak_detection.py", "line_hint": 131, "token": "def scan"},
+        {"file": "app/routers/auth.py", "line_hint": 827, "token": "/api/me/tokens/{tid}/rotate"}
+      ]
+    },
+    {
+      "id": "FAQ-16",
+      "rank": 16,
+      "question": "MCP 工具调用返回 403，和模型 tool_calls 提议有什么关系？",
+      "answer": "模型输出的 tool_calls 只是提议，网关不会自动执行；真正执行必须持有效 Key 显式调用 /v1/mcp/{server}。身份/租户/凭证由授权链强校验，致命三件套命中也返回 403 并记录审计。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/mcp/{server_name}"],
+      "evidence": [
+        {"file": "app/routers/mcp.py", "line_hint": 55, "token": "_authorize_tool_access"},
+        {"file": "app/routers/mcp.py", "line_hint": 135, "token": "_authorize_tool_access"}
+      ]
+    },
+    {
+      "id": "FAQ-17",
+      "rank": 17,
+      "question": "MCP 调用会计费吗？会不会悄悄扣钱包？",
+      "answer": "默认不会：套餐配置落在 settings JSON（默认 mcp_payg 零价、charge_enabled=false），此时只记 logs.cost（srv.price_per_call）与审计链。只有管理员显式打开 charge_enabled 且套餐价>0 时，才在出网前做预算门禁并预扣；失败全额回补，每笔写哈希链审计。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/mcp/{server_name}", "/v1/a2a/{agent_name}"],
+      "evidence": [
+        {"file": "app/services/mcp_billing.py", "line_hint": 56, "token": "charge_enabled"},
+        {"file": "app/services/mcp_billing.py", "line_hint": 224, "token": "def audit"}
+      ],
+      "note": "显式配置才扣费；未配置时零钱包/账本写入。"
+    },
+    {
+      "id": "FAQ-18",
+      "rank": 18,
+      "question": "OTel Broadcast 配了但数据没到 Datadog/Langfuse/LangSmith/S3，怎么确认？",
+      "answer": "先看是否配置了 targets 与 endpoint：未配置任何目标时模块惰性 no-op、零外发，指标也不会伪造成功。配置后按采样率与过滤条件决定命中；每个目标真实 HTTP 状态记入 da_hub_otel_broadcast_total{target,status}。S3 目标需提供预签名 PUT URL，未实现 SigV4。",
+      "status": "implemented",
+      "openapi_paths": ["/metrics"],
+      "evidence": [
+        {"file": "app/services/otel_broadcast.py", "line_hint": 40, "token": "TARGETS"},
+        {"file": "app/services/otel_broadcast.py", "line_hint": 297, "token": "def broadcast"},
+        {"file": "app/metrics.py", "line_hint": 548, "token": "publish_otel_broadcast"}
+      ],
+      "note": "只广播 MCP/A2A 调用记录；通用 HTTP span 需 otlp/main 泳道接线，当前未覆盖。"
+    },
+    {
+      "id": "FAQ-19",
+      "rank": 19,
+      "question": "403 data_policy_violation 是什么，ZDR 能自动豁免吗？",
+      "answer": "令牌 data_policy 用分号指令声明档位；请求解析后按 provider vendor 强制过滤渠道，违反即 403（机器可读码 + 明确文案）。BYOK 不豁免数据策略；推理档位也不自动覆盖 tools 插件端点。",
+      "status": "implemented",
+      "openapi_paths": ["/v1/messages", "/api/me/byok/references"],
+      "evidence": [
+        {"file": "app/services/data_policy.py", "line_hint": 39, "token": "DATA_POLICY_VIOLATION"},
+        {"file": "app/routers/gateway.py", "line_hint": 1094, "token": "DATA_POLICY_VIOLATION"}
+      ]
+    },
+    {
+      "id": "FAQ-20",
+      "rank": 20,
+      "question": "工单 P0/P1/P2 时限与状态页可用率在哪里看？",
+      "answer": "P0 首响≤1h、P1≤4h、P2≤24h（24×7 覆盖 P0），由 payload.priority 承载并在管理端可改判；状态页公开 /api/status/summary，5 分钟错误率窗口只读并披露 excluded_windows，不以探测替代真实请求。",
+      "status": "implemented",
+      "openapi_paths": ["/api/me/complaints", "/api/status/summary"],
+      "evidence": [
+        {"file": "app/services/ticket_sla.py", "line_hint": 5, "token": "P0（服务完全不可用）"},
+        {"file": "app/services/status.py", "line_hint": 41, "token": "_five_min_availability"},
+        {"file": "app/routers/compliance.py", "line_hint": 318, "token": "normalize_priority"}
+      ]
+    }
+  ]
+}
