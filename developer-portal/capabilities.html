@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub · 平台能力索引（E31–E33）</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; color: #1f2328; line-height: 1.7; }
+  header { background: #0b2545; color: #fff; padding: 24px 32px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  nav { background: #13315c; padding: 8px 32px; }
+  nav a { color: #d9e2ec; text-decoration: none; margin-right: 20px; font-size: 14px; }
+  nav a:hover { color: #fff; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; margin-top: 40px; font-size: 20px; }
+  code { background: #f0f2f5; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  .note { background: #f6f8fa; border-left: 4px solid #13315c; padding: 10px 14px; font-size: 14px; }
+  .warn { background: #fff8e6; border-left: 4px solid #d4a72c; padding: 10px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>平台能力索引（E31–E33 落地项）</h1>
+  <p>完整路径、参数与响应结构以 <code>docs/openapi.json</code> 为唯一事实源；本页只做能力导航与诚实边界提示</p>
+</header>
+<nav>
+  <a href="index.html">Quick Start</a>
+  <a href="capabilities.html">能力索引</a>
+  <a href="errors.html">错误码</a>
+  <a href="architecture.html">架构</a>
+</nav>
+<main>
+<div class="warn">
+  <strong>默认关闭铁律</strong>：标注「默认关闭」的能力在未显式配置前零行为变化；未配置/配置非法时请求返回明确错误码，不静默降级、不伪造结果。
+</div>
+
+<h2>1. Prompt 版本管理（E31，默认关闭）</h2>
+<table>
+  <tr><th>端点</th><th>用途</th></tr>
+  <tr><td><code>POST /api/admin/prompt-versions</code></td><td>创建版本（name+version 唯一）</td></tr>
+  <tr><td><code>GET /api/admin/prompt-versions</code></td><td>版本列表（按 name/tag 过滤）</td></tr>
+  <tr><td><code>GET /api/admin/prompt-versions/current?name=</code></td><td>查询当前生效版本</td></tr>
+  <tr><td><code>GET /api/admin/prompt-versions/{id}</code></td><td>版本详情</td></tr>
+  <tr><td><code>PUT /api/admin/prompt-versions/{id}/tag</code></td><td>设置/清除标签（stable/beta）</td></tr>
+  <tr><td><code>POST /api/admin/prompt-versions/rollback</code></td><td>按标签回滚（取该标签最新一条）</td></tr>
+  <tr><td><code>POST /api/admin/prompt-versions/{id}/rollback</code></td><td>按 id 将某版本标记为当前生效</td></tr>
+</table>
+<p>启用：管理端设置 <code>e31_prompt_versions_enabled=1</code>；存量库须先跑 <code>da-hub/deploy/migrate_e31_prompt_versions.py</code>。回滚为指针切换，历史版本不删除；关闭时返回 409。</p>
+
+<h2>2. 管理侧用量分析（E31，只读）</h2>
+<table>
+  <tr><th>端点</th><th>用途</th></tr>
+  <tr><td><code>GET /api/admin/analytics/summary</code></td><td>时间窗总量（请求数/成功失败/五类 token/实收 cost/平均时延）</td></tr>
+  <tr><td><code>GET /api/admin/analytics/by-day</code></td><td>按 UTC 自然日聚合</td></tr>
+  <tr><td><code>GET /api/admin/analytics/by-model</code></td><td>按模型聚合</td></tr>
+  <tr><td><code>GET /api/admin/analytics/by-key</code></td><td>按密钥聚合（已删密钥标 &lt;deleted&gt;）</td></tr>
+  <tr><td><code>GET /api/admin/analytics/export</code></td><td>CSV 导出（<code>dimension=day|model|key|detail</code>，UTF-8 BOM）</td></tr>
+</table>
+<p>公共参数 <code>since</code>/<code>until</code>（UTC 左闭右开，默认 30 天、上限 366 天）。租户隔离：root 全量，租户管理员恒叠加本租户过滤。零 DDL、只读 logs 表。</p>
+
+<h2>3. MCP server 与日志分享链接（E31）</h2>
+<p>MCP server：<code>da-hub/app/mcp_server.py</code>，5 个只读工具 <code>list_models</code>、<code>get_pricing</code>、<code>usage_leaderboard</code>、<code>get_key_balance</code>、<code>search_docs</code>；JSON-RPC 2.0 与存量 <code>POST /v1/mcp/{server_name}</code> 协议一致，可 <code>python -m app.mcp_server</code> stdio 启动（需可选 mcp 包）。<strong>search_docs 仅字面关键词检索，不含 LLM 问答/语义检索</strong>；AI 问答见第 6 节。</p>
+<table>
+  <tr><th>端点</th><th>用途</th></tr>
+  <tr><td><code>POST /api/share/logs</code></td><td>创建 HMAC 无状态签名分享链接（TTL 60s–7 天，缺密钥 503 拒绝）</td></tr>
+  <tr><td><code>GET /api/share/logs/{token}</code></td><td>凭 token 只读日志元数据（签名错 403 / 过期 410 / 不存在 404）</td></tr>
+</table>
+<p>分享视图不输出 IP 原文与上游错误细节；详情页以 <code>docs/openapi.json</code> 为准。</p>
+
+<h2>4. 微信扫码登录技术预留（E31，默认关闭）</h2>
+<p><code>GET /api/auth/wechat/qr</code> 发起扫码、<code>GET /api/auth/wechat/callback</code> 回调；开关或凭据任一缺失统一 <strong>501</strong>。当前仅技术预留：mock 上游联调，透出 openid/scope 但不映射账号、不签发会话；生产启用需真实 appid/secret，不构成真实微信登录能力。</p>
+
+<h2>5. on_status_codes 声明式降级（E32，默认关闭）</h2>
+<p>管理端设置键 <code>on_status_codes_config</code>，配置示例：</p>
+<pre><code>{"enabled": true, "rules": [{"model": "gpt-4o-mini",
+  "on_status_codes": [429, 500, 502, 503, 504],
+  "targets": [{"model": "claude-3-5-sonnet"}]}]}</code></pre>
+<p>按上游状态码触发，追加有序目标链（跨厂商/跨模型），与平台缺省降级链正交叠加、不覆盖缺省行为。非法配置在写入口 400、运行期 fail-safe 忽略并审计；SSE 仅首字节前可降级；跨模型换模通过 <code>X-Da-Degraded-Reason: source=on_status_codes</code> 或 SSE 注释行明示。</p>
+
+<h2>6. 文档 AI 问答（E33，默认关闭）</h2>
+<table>
+  <tr><th>端点</th><th>用途</th></tr>
+  <tr><td><code>POST /api/docs/qa</code></td><td>检索文档片段后调用 LLM 生成回答（用户会话鉴权）</td></tr>
+  <tr><td><code>GET /api/docs/qa/capabilities</code></td><td>只读能力声明（enabled/model/top_k，不含后端内网地址）</td></tr>
+</table>
+<p>设置键 <code>docs_qa_config</code>：<code>{"enabled": true, "backend_url": "http://&lt;gpu-host&gt;:11434", "model": "qwen3.5:9b", "timeout_seconds": 180, "top_k": 5}</code>。使用本地 GPU 工作站 Ollama 后端，需同局域网；关闭/后端不可达/零检索命中分别返回 403/503/404，<strong>绝不无依据作答或拿关键词检索冒充 AI 回答</strong>。响应体标注 <code>offline_local:true</code>，本地模型回答可能不准确，请以 sources 原文为准。</p>
+
+<div class="note">
+  以上能力的实际开关以当前部署的 settings 为准；所有新端点均默认关闭/只读/fail-safe，热路径（/v1 转发与计费）无行为变化。
+</div>
+</main>
+</body>
+</html>
