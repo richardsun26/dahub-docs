@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="api-t-p3-01">用户侧用量 API —— 聚合 / 明细 / 导出（T-P3-01）</h1>
+<p>对应《友商对标与全面优化升级整改方案》§14.4：「用量可按时间/Key/模型/项目/部门筛选，支持 CSV/JSON 导出；账单可追溯预扣/结算/回补」。</p>
+<h2 id="get-apimeusage">GET /api/me/usage</h2>
+<p>需登录（复用 <code>/api/auth</code> 会话体系，<code>Authorization: Bearer &lt;session_token&gt;</code>）。<strong>仅返回当前会话用户本人的数据</strong>（恒叠加 <code>Log.user_id</code> 隔离，用户间不可见）。</p>
+<h3 id="_1">筛选参数</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>类型</th>
+<th>说明</th>
+<th>口径与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>since</code> / <code>until</code></td>
+<td>string</td>
+<td>UTC 时间窗（左闭右开），支持 <code>YYYY-MM-DD</code> / <code>YYYY-MM-DDTHH:MM:SS</code></td>
+<td>since 缺省=30 天前，until 缺省=当前；<code>until &lt;= since</code> 返回 400。与 <code>logs.created_at</code>（naive UTC）同口径，避免本地时区跨日偏移</td>
+</tr>
+<tr>
+<td><code>token_id</code></td>
+<td>int</td>
+<td>按 Key（令牌）筛选</td>
+<td>只会命中本人令牌：他人 token_id 一律空结果（不泄露存在性）</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>string</td>
+<td>按模型名精确匹配</td>
+<td><code>logs.model</code> 原生字段</td>
+</tr>
+<tr>
+<td><code>project_id</code> / <code>department_id</code></td>
+<td>int</td>
+<td>按项目 / 部门筛选</td>
+<td><strong>经令牌归属关联</strong>：logs 表无 project/department 列，先取本人 <code>tokens.project_id / department_id</code> 命中的令牌集合，再过滤 <code>Log.token_id IN (...)</code>。token_id 为空的历史日志不归属任何项目/部门，此类筛选如实排除，不猜测归属</td>
+</tr>
+<tr>
+<td><code>page</code> / <code>page_size</code></td>
+<td>int</td>
+<td>明细分页</td>
+<td>page≥1；page_size 1–200（默认 20）；越界页返回空列表</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td><code>json</code>（默认，聚合+明细）/ <code>csv</code>（仅明细导出，上限 10000 行）</td>
+<td>非法值 400</td>
+</tr>
+</tbody>
+</table>
+<h3 id="json">响应（JSON）</h3>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;since&quot;: &quot;2026-11-10T00:00:00Z&quot;, &quot;until&quot;: &quot;2026-12-10T00:00:00Z&quot;,
+  &quot;filters&quot;: {&quot;token_id&quot;: null, &quot;model&quot;: &quot;&quot;, &quot;project_id&quot;: null, &quot;department_id&quot;: null},
+  &quot;totals&quot;: {
+    &quot;requests&quot;: 3, &quot;success&quot;: 2, &quot;failed&quot;: 1,
+    &quot;input_tokens&quot;: 160, &quot;output_tokens&quot;: 260,
+    &quot;cache_read&quot;: 10, &quot;cache_write&quot;: 5, &quot;reasoning_tokens&quot;: 7,
+    &quot;cost&quot;: 0.05, &quot;avg_latency_ms&quot;: 110.0
+  },
+  &quot;by_model&quot;: [{&quot;model&quot;: &quot;gpt-4o-mini&quot;, &quot;requests&quot;: 2, &quot;...&quot;: &quot;...&quot;}],
+  &quot;by_token&quot;: [{&quot;token_id&quot;: 1, &quot;token_name&quot;: &quot;my-key&quot;, &quot;requests&quot;: 2, &quot;...&quot;: &quot;...&quot;}],
+  &quot;detail&quot;: {
+    &quot;total&quot;: 3, &quot;page&quot;: 1, &quot;page_size&quot;: 20, &quot;total_pages&quot;: 1,
+    &quot;items&quot;: [{
+      &quot;id&quot;: 101, &quot;request_id&quot;: &quot;ab12…&quot;, &quot;created_at&quot;: &quot;2026-12-09T08:00:00Z&quot;,
+      &quot;model&quot;: &quot;gpt-4o-mini&quot;, &quot;token_id&quot;: 1, &quot;status&quot;: 0,
+      &quot;input_tokens&quot;: 100, &quot;output_tokens&quot;: 200, &quot;cache_read&quot;: 10,
+      &quot;cache_write&quot;: 5, &quot;reasoning_tokens&quot;: 7, &quot;cost&quot;: 0.02, &quot;latency_ms&quot;: 100
+    }]
+  }
+}
+</code></pre>
+<h3 id="_2">口径与诚实边界</h3>
+<ol>
+<li><strong>费用为实收口径</strong>：<code>cost</code> 直接取 <code>logs.cost</code>（结算时已含分组倍率的实收金额，Decimal(18,6)），不做二次估算；失败请求 cost=0（预扣 reserve 全额回补 refund）。</li>
+<li><strong>logs 表不落对话内容</strong>：logs 仅存 token 用量 / 成本 / 时延 / 状态等元数据；明细不返回请求/响应内容，<code>error_msg</code>（含上游细节）同样不出接口。平台其他表的内容例外（携带 <code>Idempotency-Key</code> 时的响应快照、语义缓存能力）逐项见 <code>docs/privacy-claim-audit.md</code>，本口径只对 logs 表及本接口成立。</li>
+<li><strong>账单追溯</strong>：预扣/结算/回补流水见 <code>quota_ledger</code>（request_id + op + idempotency_key 幂等），对账工具 <code>app/billing.py reconcile</code>；本接口聚合口径与对账口径（logs.cost(status=0) 之和）一致。</li>
+<li><strong>索引现状</strong>：常用过滤组合已建 <code>ix_logs_user_created (user_id, created_at)</code>、<code>ix_logs_created</code>，并已落地按 token/model 维度 × 时间窗的复合索引 <code>ix_logs_token_created (token_id, created_at)</code>、<code>ix_logs_model_created (model, created_at)</code>（见 <code>app/models.py:375</code>、<code>app/migrate.py:95</code>，迁移/回滚/再迁移三轮演练见 <code>tests/test_e5_logs_index.py:21</code>）。按 token_id 筛选已有专用索引，不再列为待办。</li>
+</ol>
+<h3 id="_3">测试</h3>
+<p><code>tests/test_usage_api.py</code>：聚合对账（构造 logs 样本逐项核对）/ 五个筛选维度逐个验证 / 分页与稳定排序 / 越权隔离（含他人 token_id 空集）/ 空结果 / CSV 导出 / 参数校验。</p>
+<h2 id="t-p18-05-e9-bill">T-P18-05 账单分组与逐月导出（E9 BILL）</h2>
+<p><code>/api/me/bills</code>、<code>/api/me/bills/{period}</code>、<code>/api/me/bills/export</code> 在既有「period 聚合 + by_model + by_token」之上新增：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>by_key</code></td>
+<td>API Key 维度；<code>tokens</code> 表即用户密钥实体，字段同时保留 <code>key_id/key_name</code> 与兼容别名 <code>token_id/token_name</code>，指标与 totals 同源</td>
+</tr>
+<tr>
+<td><code>by_io</code></td>
+<td>输入输出分组：<code>input / output / cache_read / cache_write / reasoning</code> 五类 token 分列，<code>kind + tokens</code>，不复制第二份金额口径</td>
+</tr>
+<tr>
+<td><code>by_workspace</code></td>
+<td><strong>维度待实体落地</strong>：数据模型无 workspace 实体，<code>status=pending_entity</code>、<code>items=[]</code>；不把 <code>Token.project_id/department_id</code> 冒充工作空间</td>
+</tr>
+<tr>
+<td>CSV 导出</td>
+<td>逐月一行，新增 <code>by_model_json / by_key_json / by_io_json / workspace_dimension</code> 四列；明细导出仍复用 <code>MAX_EXPORT_ROWS=10000</code></td>
+</tr>
+</tbody>
+</table>
+<p>三口径对账：<code>/api/me/bills</code> 的 period.cost == <code>/api/me/usage</code> 同窗 totals.cost == <code>billing.reconcile</code> 的账本净额绝对值；
+同时 <code>Σ by_key.cost == Σ by_model.cost == totals.cost</code>、<code>Σ by_io.tokens</code> 与五类 token 总量逐项一致。
+测试：<code>tests/test_e9_bill_groups.py</code>。</p>
+<hr />
+<h2 id="e30-152026-12-14">计费口径三点补充（E30 建议#15，2026-12-14 代码核实）</h2>
+<blockquote>
+<p>本节对照友商「扣费顺序透明 + 默认不转后付费 + 账单推送日」三点，<strong>逐条以代码为准</strong>：存在的写明真实实现与证据，不存在的标注「规划项/待外部」，不照抄友商话术。</p>
+</blockquote>
+<h3 id="1">① 扣费顺序：免费资源包 → 付费资源包 —— 【本平台无此顺序，标注规划项】</h3>
+<ul>
+<li><strong>友商口径</strong>（腾讯云，见 <code>docs/04_友商对标与全面优化升级整改方案.md</code> §29.3）：扣费顺序为「免费资源包→付费资源包」，免费包耗尽后继续扣付费包。</li>
+<li><strong>本平台真实行为</strong>：<strong>不存在</strong>「免费包用尽后顺序转入付费包」的自动扣费。代码里是两条互斥路径，且免费路径<strong>用完即停</strong>：
+  1. 免费计划用户（存在 <code>grant</code> 发放流水，<code>billing.is_free_tier</code>）：预扣/结算只记 <code>free_quota_ledger</code>，不触碰钱包/订阅；余额不足直接 <code>402 free_quota_exhausted</code>，<strong>不转付费、不切模型</strong>（<code>app/routers/gateway.py:_check_and_reserve</code>、<code>app/billing.py</code>、<code>app/models.py</code> 的 <code>FreeQuotaLedger</code> docstring）。
+  2. 付费用户：可用余额 = 钱包 + 有效订阅剩余额度；<strong>预扣只扣钱包</strong>，结算时<strong>优先扣订阅额度、不足部分扣钱包</strong>（<code>app/services/plan.py:charge</code>）；钱包内部再按「令牌级额度 &gt; 0 优先于用户额度」选择扣款实体（<code>app/services/quota.py:_load_owner</code>）。</li>
+<li><strong>结论</strong>：「免费资源包→付费资源包自动顺序扣费」在本平台<strong>未实现</strong>，如实标为<strong>规划项</strong>；对外可讲的真实口径是「免费额度用完即停（402，不自动转付费）；付费用户结算优先订阅、再钱包」。</li>
+</ul>
+<h3 id="2">② 默认不自动转后付费 —— 【真落地：不自动转付费，且无「后付费」形态】</h3>
+<ul>
+<li><strong>本平台真实行为</strong>：免费额度不足以覆盖预扣时网关直接 <code>402</code>，detail 明确写「平台不会自动转付费，也不会自动切换模型」（<code>app/routers/gateway.py:_check_and_reserve</code>）；这是<strong>真落地</strong>，与友商「免费耗尽不自动转后付费」的防投诉意图一致。</li>
+<li><strong>诚实边界</strong>：代码全库<strong>没有</strong>任何「后付费（postpay）」计费形态（无 <code>postpay</code>/<code>后付费</code>/月结自动扣款实现）。因此不能声称「提供了后付费且默认关闭」——真实情况是<strong>根本不存在后付费模式，也不存在免费转付费的自动动作</strong>。可公示的真实表述：「免费额度用尽即停、需显式充值；平台不会自动转为扣款」。</li>
+<li>证据：<code>app/routers/gateway.py:_check_and_reserve</code>（<code>detail</code> 中的「平台不会自动转付费」）、<code>app/billing.py</code>（免费账本注释「不自动转付费、不自动切换模型」）、<code>app/models.py</code> 的 <code>FreeQuotaLedger</code> docstring 同述；全库 grep 无 <code>postpay</code>/<code>后付费</code> 实现。</li>
+</ul>
+<h3 id="3-13">③ 账单推送日期（如每月 1–3 日推送上月账单）—— 【规划中 / 待外部，代码无此机制】</h3>
+<ul>
+<li><strong>本平台真实行为</strong>：<strong>没有</strong>任何主动的账单推送、邮件/短信账单投递或「每月固定日自动结算推送」的后台任务。账单由用户在 <code>/api/me/bills</code>、<code>/api/me/bills/{period}</code> 主动查询（见本文 §T-P18-05 与 <code>app/routers/usage.py</code>），发票走 <code>POST /api/me/invoices</code> 申请。</li>
+<li>Webhook 仅有两个真实事件 <code>channel.circuit_broken</code> 与 <code>request.settled</code>（<code>app/routers/gateway.py</code> 的 <code>fire_event</code> 调用），<strong>均为逐请求/逐故障事件，不是账单推送</strong>；<code>app/billing.py</code> 的 <code>reconcile</code> 是可被 cron 调用的对账命令，也不是账单推送。</li>
+<li><strong>结论</strong>：「每月 N 日推送上月账单」为<strong>规划中/待外部</strong>（依赖站内信/邮件/短信通道，当前无），不虚构推送日期。</li>
+</ul>
+<h3 id="15">证据（建议#15）</h3>
+<table>
+<thead>
+<tr>
+<th>结论</th>
+<th>代码依据 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>免费用户走独立账本、用完即 402、不转付费</td>
+<td><code>da-hub/app/routers/gateway.py:1166-1207</code>（<code>_check_and_reserve</code>；<code>is_free</code>/<code>free_quota_exhausted</code> 在 <code>:1180-1193</code>）；<code>da-hub/app/billing.py:378-392,404-424</code>（<code>free_balance</code>/<code>is_free_tier</code> 注释）；<code>da-hub/app/models.py:745-757</code>（<code>FreeQuotaLedger</code> docstring）</td>
+</tr>
+<tr>
+<td>付费用户预扣钱包、结算优先订阅再钱包</td>
+<td><code>da-hub/app/services/plan.py:4-7,48-80</code>（<code>available_balance</code>/<code>charge</code>）；<code>da-hub/app/routers/gateway.py:1195-1207</code></td>
+</tr>
+<tr>
+<td>钱包内令牌级额度优先于用户额度</td>
+<td><code>da-hub/app/services/quota.py:45-70</code>（<code>_load_owner</code>：「令牌级额度 &gt; 0 优先于用户额度」）</td>
+</tr>
+<tr>
+<td>无后付费形态</td>
+<td>全库 grep 无 <code>postpay</code>/<code>后付费</code>/月结自动扣款实现（<code>da-hub/app/**</code>）；detail 文案 <code>da-hub/app/routers/gateway.py:1188-1191</code></td>
+</tr>
+<tr>
+<td>账单为主动查询、无推送任务</td>
+<td><code>da-hub/app/routers/usage.py:523</code>（<code>/bills</code>）、<code>:727</code>（<code>/bills/{period}</code>）、<code>:906</code>（<code>/invoices</code>）；<code>da-hub/app/routers/payment.py:237</code>（充值）；webhook 事件仅 <code>da-hub/app/routers/gateway.py:944,1006</code></td>
+</tr>
+<tr>
+<td>失败不计费（与「不自动转付费」同口径）</td>
+<td><code>docs/market-api.md</code> §T-P18-06、<code>da-hub/app/billing.py:11-15</code>（reserve+settle+refund 净额恒等）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="vs-e30-232026-12-14">近实时用量 vs 财务结算口径，不可混用（E30 建议#23，2026-12-14 代码核实）</h2>
+<blockquote>
+<p>友商（火山方舟）区分 <code>usage</code> 近实时（分钟级）与 <code>billing</code> T+1 财务结算。本平台<strong>只实现了一套近实时口径</strong>，没有独立的 T+1 财务结算管道——因此「不可混用」的正确表述不是「两套数据要对不上」，而是「<strong>本平台用量/账单都来自同一套近实时流水，不能把某一份快照当成权威财务结算结果</strong>」。如实标注，不虚构 T+1。</p>
+</blockquote>
+<h3 id="_4">各端点实际语义（以代码为准）</h3>
+<table>
+<thead>
+<tr>
+<th>端点 / 数据</th>
+<th>实际语义</th>
+<th>是否「财务结算权威口径」</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/me/usage</code></td>
+<td>直接聚合 <code>logs</code> 表（<code>logs.cost</code> 为结算写入的实收金额），按 <code>created_at</code> UTC 窗口过滤；请求结算完成即落入查询范围，近实时</td>
+<td>否——查询时点快照，随新请求写入变化</td>
+<td><code>app/routers/usage.py:227,132-139</code>；费用=实收口径见 <code>app/routers/usage.py:18-19,297,308</code></td>
+</tr>
+<tr>
+<td><code>GET /api/me/bills</code> / <code>/bills/{period}</code></td>
+<td>按自然月窗口聚合 <code>logs.cost</code> + <code>quota_ledger</code> 流水；与同窗 <code>/usage</code> 对账恒等</td>
+<td>否——同源于 <code>logs</code>/账本的聚合视图，非独立结算账</td>
+<td><code>app/routers/usage.py:523,727,483-495</code>；本文 §T-P18-05 三口径对账</td>
+</tr>
+<tr>
+<td><code>app/billing.reconcile</code>（内部对账命令）</td>
+<td>校验「钱包账本净额 == logs.cost(status=0) 之和」，失败请求净 0；用于<strong>发现</strong>扣费/记账 bug</td>
+<td>是（内部一致性校验），但不是面向用户的「T+1 结算账单」</td>
+<td><code>app/billing.py:11-15,690</code></td>
+</tr>
+<tr>
+<td>上游账单对账（<code>reconcile --upstream-bill</code>）</td>
+<td>厂商账单文件与平台同期成本的差异比对，<strong>骨架</strong>，未接入具体厂商格式</td>
+<td>否——可扩展入口，未落实</td>
+<td><code>app/billing.py:16-18</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="_5">使用边界（务必遵守）</h3>
+<ol>
+<li><strong>不要把 <code>/usage</code> 的 <code>cost</code> 当成最终财务结算额</strong>：它是近实时流水快照；同一窗口在未结算请求完成前重查可能变化。</li>
+<li><strong>不要把 <code>/bills</code> 当成独立财务账本</strong>：它与 <code>/usage</code> 同源（<code>logs.cost</code>），两者对账恒等是设计目标而非巧合；差异即代表链路 bug，应走 <code>billing.reconcile</code> 排查。</li>
+<li><strong>本平台无 T+1 结算</strong>：全库无 T+1 延迟队列/结算快照表/定时结算任务；不得对外宣称「账单 T+1 财务结算」。</li>
+<li><strong>跨窗口口径</strong>：所有聚合按 UTC 左闭右开窗口（<code>logs.created_at</code> 为 naive UTC），与 <code>billing.period_bounds</code> 同基准，避免本地时区跨日偏移导致「同一笔用量两个口径」。</li>
+</ol>
+<h3 id="23">证据（建议#23）</h3>
+<table>
+<thead>
+<tr>
+<th>结论</th>
+<th>代码依据 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/usage</code> 聚合 <code>logs</code>、近实时、费用=实收</td>
+<td><code>da-hub/app/routers/usage.py:227,132-139,18-19,297,308</code></td>
+</tr>
+<tr>
+<td><code>/bills</code> 与同窗 <code>/usage</code> 对账恒等、同源</td>
+<td><code>da-hub/app/routers/usage.py:523,483-495</code>；本文 §T-P18-05；<code>da-hub/app/billing.py:11-15</code></td>
+</tr>
+<tr>
+<td>无 T+1/定时结算/结算快照表</td>
+<td>全库 grep 无 <code>T+1</code>/<code>结算日</code>/<code>结算快照</code>/定时结算任务；<code>da-hub/app/billing.py:690</code> 仅为可被 cron 调用的 <code>reconcile</code> 对账命令（非零退出码告警），非结算推送</td>
+</tr>
+<tr>
+<td>时间窗 UTC 左闭右开</td>
+<td><code>da-hub/app/routers/usage.py:13,24</code>；<code>da-hub/app/billing.py:58-84</code>（<code>period_bounds</code>）</td>
+</tr>
+</tbody>
+</table></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
