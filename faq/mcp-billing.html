@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="../index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="mcpa2a-t-p8-04">MCP/A2A 按请求计费参考实现与配置（T-P8-04）</h1>
+<blockquote>
+<p>本文件记录 <code>app/services/mcp_billing.py</code> 的借鉴来源、配置契约与诚实边界。</p>
+</blockquote>
+<h2 id="1-github">1. GitHub / 权威参考（至少两个）</h2>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>借鉴点</th>
+<th>本实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BerriAI/litellm</code> · MCP Cost Tracking（<code>mcp_servers.&lt;name&gt;.mcp_info.mcp_server_cost_info</code>）</td>
+<td><code>default_cost_per_query</code> + <code>tool_name_to_cost_per_query</code>：按 MCP server 默认价、按工具名覆盖；<code>async_post_mcp_tool_call_hook</code> 可动态写 <code>response_cost</code></td>
+<td>套餐 JSON 中的 <code>price_per_call</code> + <code>tool_prices</code> 同口径；不引入 Python hook 机制，保持零外部依赖</td>
+</tr>
+<tr>
+<td><code>open-telemetry/semantic-conventions-genai</code> · <code>gen_ai.execute_tool</code> / MCP span</td>
+<td>工具调用归因维度：<code>gen_ai.tool.name</code>、<code>mcp.method.name</code>、<code>gen_ai.tool.call.id</code>、trace_id；OTel 不定义成本字段，成本需下游与价格表 join</td>
+<td>审计 detail 记录 tool/method/request_id/trace_id；计费与遥测分离，价格来自配置而非 span</td>
+</tr>
+<tr>
+<td><code>open-telemetry/opentelemetry-collector-contrib</code> · <code>connector/failover</code></td>
+<td>计费不可用时 fail-closed（不静默走备用扣费路径）</td>
+<td>预算/预扣异常直接 502，绝不出网；未配置不扣费</td>
+</tr>
+</tbody>
+</table>
+<p>参考链接：
+- https://docs.litellm.ai/docs/mcp_cost
+- https://github.com/BerriAI/litellm
+- https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/execute-tool.md
+- https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/mcp.md</p>
+<h2 id="2-settings-json-ddl">2. 配置（settings JSON，零 DDL）</h2>
+<p>key = <code>mcp_billing</code>：</p>
+<pre><code class="language-json">{
+  &quot;charge_enabled&quot;: false,
+  &quot;default_package&quot;: &quot;mcp_payg&quot;,
+  &quot;packages&quot;: {
+    &quot;mcp_payg&quot;: {
+      &quot;price_per_call&quot;: 0,
+      &quot;description&quot;: &quot;默认零价，不扣费&quot;,
+      &quot;tool_prices&quot;: {}
+    }
+  },
+  &quot;assignments&quot;: {&quot;users&quot;: {}, &quot;tenants&quot;: {}}
+}
+</code></pre>
+<ul>
+<li>首次 MCP/A2A 调用由 <code>ensure_installed()</code> 幂等落库，管理员修改后不覆盖；</li>
+<li>套餐选择：用户 ID → 租户 ID → <code>default_package</code>；</li>
+<li>单价：工具名覆盖价优先，其次套餐默认价；非法/缺失值一律按 0，绝不放大收费。</li>
+</ul>
+<h2 id="3">3. 扣费语义（绝无静默真实扣费）</h2>
+<ol>
+<li><code>charge_enabled=false</code> 或价格 0：只写 <code>logs.cost</code>（沿用 <code>srv.price_per_call</code> 的存量口径）与 HMAC 链审计；<strong>不写账本、不改钱包</strong>。</li>
+<li>显式开启且价格&gt;0：先做 Key/预算门禁（钱包+订阅剩余；免费计划用免费额度），不足 402；预扣成功才允许出网。</li>
+<li>成功：预扣即最终扣费（价格事前确定，无需二次 settle）；<code>logs.cost = 价格</code>，账本净额 <code>-价格</code>，满足 <code>billing.reconcile_internal</code> 恒等式。</li>
+<li>失败：全额 refund，<code>logs.cost = 0</code>，账本净额 0。</li>
+<li>幂等键：<code>{mcp|a2a}:{reserve|refund}:{request_id}</code>，由 <code>quota_ledger</code> 部分唯一索引兜底；重复请求不重复扣款。</li>
+<li>每笔调用写 <code>AuditLog</code>，<code>audit_chain.stamp()</code> 盖 HMAC-SHA256 链，含 tool/method/package/price/TraceId，detail 经 <code>mask_text</code> 脱敏。</li>
+</ol>
+<h2 id="4">4. 诚实边界</h2>
+<ul>
+<li>只覆盖 MCP/A2A 路由；chat 网关链路的按请求工具计费需 gateway 泳道接线，本泳道不改 gateway.py。</li>
+<li>免费额度用户使用 <code>free_quota_ledger</code>，钱包账本不参与；套餐分配目前仅支持用户/租户 ID 映射，不支持按 Key 单独定价（Key 仍参与余额检查与审计）。</li>
+<li>不实际打款、不生成发票、不修改任何 schema。</li>
+</ul></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
