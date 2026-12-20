@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="index.html">← 返回目录</a> · API 与运维手册</nav>
+<article class="doc"><h1 id="da-hub-c4">DA-Hub 跨机高可用部署手册（C4）</h1>
+<blockquote>
+<p>版本：v1.0（2026-10-15）｜ 配套 <code>docs/投标对标/02_优化方案与进度计划.md</code> 的 C4 项
+<strong>现状注记（2026-12）</strong>：本手册 v1.0 为 PG 流复制（streaming replication）历史方案；现网以 <code>docs/ha-runbook.md</code> §1–§3 与 <code>da-hub/deploy/setup_cdb_dahub_replica.sql</code> 的 CDB 定时批量同步 / <strong>非流复制</strong>口径为准，副库只读、不作实时强一致读。下文流复制架构描述仅作历史参考，不代表现网。
+适用：生产 OpenCloudOS 8.10 / PostgreSQL 主从 / 多实例 / nginx upstream
+目标：任一组件单点故障不导致服务中断，且<strong>故障切换对客户端透明</strong>。</p>
+</blockquote>
+<hr />
+<h2 id="1">1. 高可用架构总览</h2>
+<pre><code>                        ┌─────────────────────────────┐
+        客户端 ───────▶ │  nginx (9443 ssl, WAF/限流)  │
+                        └──────────────┬──────────────┘
+                                       │ upstream 负载均衡
+              ┌────────────────────────┼────────────────────────┐
+              ▼                        ▼                        ▼
+      ┌───────────────┐        ┌───────────────┐        ┌───────────────┐
+      │ da-hub 实例 A  │        │ da-hub 实例 B  │  ...   │ canary (灰度) │
+      │ gunicorn+UVW   │        │ gunicorn+UVW   │        │ :8801         │
+      └───────┬───────┘        └───────┬───────┘        └───────────────┘
+              │  写                    │  写
+              └───────────┬────────────┘
+                      ▼
+            ┌───────────────────┐   streaming replication   ┌───────────────────┐
+            │ PG Primary (写)    │ ───────────────────────▶ │ PG Replica (只读) │
+            └───────────────────┘                           └───────────────────┘
+                      ▲
+                      │ 共享状态（限流/熔断/指标跨 worker 一致）
+            ┌───────────────────┐
+            │ Redis (TLS)       │
+            └───────────────────┘
+</code></pre>
+<p><strong>四道防线，逐层降级</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>单点</th>
+<th>机制</th>
+<th>客户端感知</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 上游渠道</td>
+<td>某家 LLM 上游挂了</td>
+<td>C1 主动健康探针熔断 + 候选重试 + 主备透明切备</td>
+<td>无（同请求内切换）</td>
+</tr>
+<tr>
+<td>L2 应用实例</td>
+<td>某台机器的 da-hub 挂了</td>
+<td>nginx upstream <code>max_fails/fail_timeout</code> 摘除 + systemd <code>Restart=on-failure</code></td>
+<td>无（重试到下一台）</td>
+</tr>
+<tr>
+<td>L3 数据库</td>
+<td>PG 主库挂了</td>
+<td>streaming replica 提升 + <code>DA_DATABASE_URL</code> 切换</td>
+<td>秒级中断</td>
+</tr>
+<tr>
+<td>L4 共享状态</td>
+<td>Redis 挂了</td>
+<td><code>DA_STATE_BACKEND</code> 回落 memory（限流精度下降，不拒绝服务）</td>
+<td>无</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2">2. 前置条件（与代码强相关的配置项）</h2>
+<p>以下环境变量均由 <code>EnvironmentFile=/etc/da-hub.env</code> 注入，<strong>所有实例必须一致</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>变量</th>
+<th>作用</th>
+<th>HA 要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DA_SECRET</code></td>
+<td>会话签名 / KMS / <strong>C3 审计链密钥</strong>派生源</td>
+<td><strong>必须设置且所有实例相同</strong>，否则跨实例会话失效、审计链校验失败</td>
+</tr>
+<tr>
+<td><code>DA_DATABASE_URL</code></td>
+<td>主库（写）连接串</td>
+<td>指向 PG Primary</td>
+</tr>
+<tr>
+<td><code>DA_DATABASE_URL_RO</code></td>
+<td>只读副本连接串</td>
+<td>指向 PG Replica；<strong>未配置或与主库相等时自动回落主库</strong>（见 <code>app/db.py</code>）</td>
+</tr>
+<tr>
+<td><code>DA_READ_REPLICA</code></td>
+<td>读写分离开关</td>
+<td><strong>必须为 <code>1</code></strong> 才真正分流（且 <code>DA_DATABASE_URL_RO</code> 与主库不同）；默认 <code>0</code> = 读也走主库</td>
+</tr>
+<tr>
+<td><code>DA_STATE_BACKEND</code></td>
+<td>共享状态后端</td>
+<td>多实例必须 <code>redis</code>（默认 <code>memory</code> 只适合单机）</td>
+</tr>
+<tr>
+<td><code>DA_REDIS_URL</code></td>
+<td>Redis 连接</td>
+<td><code>rediss://</code> 启用 TLS（A2 密评要求）</td>
+</tr>
+<tr>
+<td><code>DA_PROBE_INTERVAL</code></td>
+<td>C1 主动探针周期（秒）</td>
+<td>生产建议 <code>10</code>；<code>0</code>=关闭</td>
+</tr>
+<tr>
+<td><code>DA_TRUSTED_PROXIES</code></td>
+<td>可信代理网段</td>
+<td><strong>必须包含 nginx 所在 IP/网段</strong>，否则真实客户端 IP 取错、按 IP 限流失效</td>
+</tr>
+<tr>
+<td><code>DA_ALLOW_PRIVATE_UPSTREAM</code></td>
+<td>允许上游指向内网</td>
+<td>仅在自建 vLLM/内网网关时置 <code>1</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="21">2.1 读写分离的正确用法（重要）</h3>
+<p><code>app/db.py</code> 的 <code>get_db_ro()</code> <strong>只应用于可容忍延迟的读</strong>（历史报表、批量导出）。
+网关热路径（鉴权、计费、配额）必须走主库 <code>get_db()</code>——因为：</p>
+<ul>
+<li>配额预扣后立刻要能读到（副本有复制延迟，会让用户"超额消费"）；</li>
+<li>熔断判定依赖刚写入的错误日志。</li>
+</ul>
+<blockquote>
+<p><code>app/routers/admin.py</code> 已按此原则使用：报表/导出走 <code>get_db_ro</code>，写操作与校验走 <code>get_db</code>。</p>
+</blockquote>
+<p><strong>生效条件（三者同时满足）</strong>：</p>
+<pre><code class="language-bash">DA_DATABASE_URL=postgresql://dahub:***@primary:5432/dahub
+DA_DATABASE_URL_RO=postgresql://dahub:***@replica:5432/dahub
+DA_READ_REPLICA=1          # ← 缺这一项即使配了 RO 也不会分流
+</code></pre>
+<blockquote>
+<p>回落行为由 <code>app/db.py::get_db_ro()</code> 在 <strong>session 层</strong>实现（返回 <code>SessionLocalRO()</code>
+或 <code>SessionLocal()</code>），因此 <code>deploy/ha_failover_drill.sh</code> 检查的是 <code>_READ_REPLICA_ON</code>
+这个开关，而不是比较 engine 对象。</p>
+</blockquote>
+<hr />
+<h2 id="3">3. 数据库主从部署</h2>
+<h3 id="31-primary">3.1 Primary（主库）</h3>
+<pre><code class="language-bash"># 1) 创建复制用户
+sudo -u postgres psql -c &quot;CREATE ROLE dahub_repl WITH REPLICATION LOGIN PASSWORD '&lt;强口令&gt;';&quot;
+
+# 2) pg_hba.conf 允许副本连接（按实际网段收紧）
+echo &quot;host replication dahub_repl &lt;replica_ip&gt;/32 scram-sha-256&quot; &gt;&gt; /var/lib/pgsql/data/pg_hba.conf
+
+# 3) postgresql.conf（OpenCloudOS 默认 /var/lib/pgsql/data/）
+cat &gt;&gt; /var/lib/pgsql/data/postgresql.conf &lt;&lt;'EOF'
+wal_level = replica
+max_wal_senders = 10
+wal_keep_size = 1GB
+synchronous_commit = on          # 资金账本不可丢；若追求更高写入吞吐可改 remote_apply（见 3.4）
+hot_standby = on
+EOF
+systemctl restart postgresql
+</code></pre>
+<h3 id="32-replica">3.2 Replica（只读副本）</h3>
+<pre><code class="language-bash"># 停库 → 基础备份 → 配置恢复 → 起库
+systemctl stop postgresql
+sudo -u postgres pg_basebackup -h &lt;primary_ip&gt; -U dahub_repl \
+     -D /var/lib/pgsql/data -Fp -Xs -P -R
+cat &gt;&gt; /var/lib/pgsql/data/postgresql.conf &lt;&lt;'EOF'
+hot_standby = on
+EOF
+systemctl start postgresql
+# 验证已在恢复模式
+sudo -u postgres psql -c &quot;SELECT pg_is_in_recovery();&quot;   # 期望 t
+</code></pre>
+<blockquote>
+<p>仓库已提供建库脚本：<code>deploy/setup_cdb_dahub.sql</code>（主）与 <code>deploy/setup_cdb_dahub_replica.sql</code>（副本）。</p>
+</blockquote>
+<h3 id="33">3.3 复制延迟监控（红线）</h3>
+<pre><code class="language-sql">-- 在副本上执行
+SELECT now() - pg_last_xact_replay_timestamp() AS replication_lag;
+</code></pre>
+<p><strong>SLA</strong>：延迟 &gt; 5s 触发告警；&gt; 30s 应将 <code>DA_DATABASE_URL_RO</code> 临时指向主库
+（脚本自动处理，见 <code>deploy/ha_failover_drill.sh</code> 的 <code>--check-lag</code>）。</p>
+<hr />
+<h2 id="4">4. 多实例部署</h2>
+<h3 id="41">4.1 实例清单</h3>
+<table>
+<thead>
+<tr>
+<th>实例</th>
+<th>systemd unit</th>
+<th>监听</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主实例</td>
+<td><code>da-hub.service</code></td>
+<td>127.0.0.1:8800</td>
+<td>生产流量</td>
+</tr>
+<tr>
+<td>灰度实例</td>
+<td><code>da-hub-canary.service</code></td>
+<td>127.0.0.1:8801</td>
+<td><code>DA_INSTANCE=canary</code>，新版本先上</td>
+</tr>
+<tr>
+<td>第二台机</td>
+<td>同 <code>da-hub.service</code></td>
+<td>127.0.0.1:8800</td>
+<td>跨机容灾</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-nginx-upstream">4.2 nginx upstream（跨机多实例）</h3>
+<p><code>deploy/nginx-da-hub.conf</code> 当前为单机反代（<code>proxy_pass http://127.0.0.1:8800</code>）。
+跨机多实例改为 upstream 块：</p>
+<pre><code class="language-nginx">upstream da_hub_backend {
+    least_conn;                                    # 长连接/SSE 场景更均匀
+    server 10.0.0.11:8800 max_fails=3 fail_timeout=10s;   # 主机 A
+    server 10.0.0.12:8800 max_fails=3 fail_timeout=10s;   # 主机 B
+    # server 10.0.0.13:8800 backup;                # 冷备（仅全部主节点失效时启用）
+    keepalive 32;
+}
+
+server {
+    listen 9443 ssl http2;
+    # ... 证书/安全头沿用现有配置 ...
+    location /v1/ {
+        proxy_pass http://da_hub_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection &quot;&quot;;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # SSE 流式必须关缓冲，否则首字节被攒住
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+    location = /healthz { proxy_pass http://da_hub_backend; access_log off; }
+    location = /readyz  { proxy_pass http://da_hub_backend; access_log off; }
+}
+</code></pre>
+<blockquote>
+<p><code>proxy_buffering off</code> 是 SSE 流式的<strong>必需项</strong>——开着缓冲会让 <code>/v1/chat/completions</code>
+流式输出退化成"最后一次性吐出"。</p>
+</blockquote>
+<h3 id="43-canary">4.3 灰度（canary）启用</h3>
+<p>按 <code>deploy/nginx-canary.conf</code> 头部注释执行：
+1. <code>systemctl enable --now da-hub-canary</code>
+2. 配置文件放到 <code>/etc/nginx/conf.d/nginx-canary.inc</code>
+3. <code>nginx -t &amp;&amp; nginx -s reload</code></p>
+<blockquote>
+<p>注意：<code>mirror</code> 流量镜像会复制请求体，<strong>SSE 流式场景慎用</strong>，建议仅对非流式管理路径启用。</p>
+</blockquote>
+<hr />
+<h2 id="5">5. 故障切换演练（必做，每季度一次）</h2>
+<h3 id="51">5.1 一键就绪检查</h3>
+<pre><code class="language-bash">cd /opt/da-hub &amp;&amp; sudo bash deploy/ha_failover_drill.sh --check
+</code></pre>
+<p>检查项：PG 主从角色与延迟、读写分离实际生效、Redis 共享后端可达、
+各实例 <code>/healthz</code> + <code>/readyz</code>、nginx upstream 配置语法。</p>
+<h3 id="52">5.2 演练矩阵</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>场景</th>
+<th>操作</th>
+<th>预期</th>
+<th>通过判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>上游渠道挂</td>
+<td>把某渠道 <code>base_url</code> 改成不可达地址，等 3 个探针周期</td>
+<td>该渠道被熔断，请求自动走备渠道</td>
+<td><code>GET /api/admin/probe/state</code> 该渠道 <code>status_label=circuited</code>；网关请求仍 200</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>单实例挂</td>
+<td><code>systemctl stop da-hub</code></td>
+<td>nginx 摘除，请求由其它实例承接</td>
+<td>外部请求持续 200；<code>systemctl is-active da-hub</code>=inactive</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>主库挂</td>
+<td>提升副本：<code>pg_ctl promote</code>，改 <code>DA_DATABASE_URL</code> 后重启实例</td>
+<td>服务恢复，秒级中断</td>
+<td><code>/readyz</code> 200；新写入可见</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>副本挂</td>
+<td><code>systemctl stop postgresql</code>（副本机）</td>
+<td>读请求自动回落主库，服务不中断</td>
+<td><code>get_db_ro()</code> 不报错；报表接口 200</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Redis 挂</td>
+<td><code>systemctl stop redis</code></td>
+<td>共享状态回落 memory，限流精度下降但不拒绝服务</td>
+<td>网关请求仍 200；日志出现 state backend 回落提示</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>审计链断裂</td>
+<td>手工 <code>UPDATE audit_logs SET detail='x' WHERE id=&lt;中段&gt;</code></td>
+<td>巡检脚本 critical 告警并定位到断裂行</td>
+<td><code>python deploy/audit_archive.py --verify-only</code> 退出码 2</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53">5.3 备份恢复演练</h3>
+<pre><code class="language-bash">sudo bash deploy/restore_drill.sh
+</code></pre>
+<p>把最新 <code>pg_dump</code> 恢复到独立临时库逐项比对，<strong>全程不触碰生产库</strong>；比对通过即 DROP。
+有差异退出码 2，便于 cron/监控捕获。</p>
+<hr />
+<h2 id="6-checklist">6. 上线检查清单（Checklist）</h2>
+<ul>
+<li>[ ] <code>DA_SECRET</code> 已设置且<strong>所有实例一致</strong>（<code>openssl rand -hex 32</code> 生成）</li>
+<li>[ ] <code>DA_DATABASE_URL</code> 指向 Primary，<code>DA_DATABASE_URL_RO</code> 指向 Replica</li>
+<li>[ ] <strong><code>DA_READ_REPLICA=1</code></strong>（缺此项则读写分离不生效，读仍走主库）</li>
+<li>[ ] <code>DA_STATE_BACKEND=redis</code>，<code>DA_REDIS_URL=rediss://...</code>（TLS）</li>
+<li>[ ] <code>DA_TRUSTED_PROXIES</code> 含 nginx 网段</li>
+<li>[ ] <code>DA_PROBE_INTERVAL=10</code>（C1 主动探针生效）</li>
+<li>[ ] nginx <code>proxy_buffering off</code>（SSE 必需）</li>
+<li>[ ] nginx upstream 多节点 + <code>max_fails=3 fail_timeout=10s</code></li>
+<li>[ ] 各实例 <code>/healthz</code>、<code>/readyz</code> 200</li>
+<li>[ ] <code>deploy/ha_failover_drill.sh --check</code> 全绿</li>
+<li>[ ] <code>deploy/audit_archive.py</code> 已入 crontab（C3）</li>
+<li>[ ] <code>deploy/restore_drill.sh</code> 已入 crontab</li>
+<li>[ ] D1~D6 演练全部通过并留档</li>
+</ul>
+<hr />
+<h2 id="7">7. 已知边界与后续</h2>
+<ol>
+<li><strong>探针状态为 per-worker 进程内</strong>：多实例下各 worker 独立决策（探测结果通常一致，
+   不会震荡）。如需跨实例共享，可将 <code>app/probe.py</code> 的 <code>_consecutive_fail</code> 迁到 Redis。</li>
+<li><strong>读写分离仅覆盖可容忍延迟的读</strong>：计费/配额/熔断判定仍走主库（见 §2.1）。</li>
+<li><strong>主库切换非自动</strong>：需提升副本 + 改配置 + 重启（约秒级）。若要求全自动，
+   可引入 Patroni + etcd（超出本轮范围）。</li>
+<li><strong>会话状态</strong>：当前为服务端 session（<code>session_store</code>），多实例需确认其后端可共享
+   （Redis 后端下已支持）。</li>
+</ol></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
