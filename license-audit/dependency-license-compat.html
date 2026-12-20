@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DA-Hub 文档站</title>
+<style>
+:root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
+  --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); line-height:1.75;
+  font:15px/1.75 -apple-system,"PingFang SC","Hiragino Sans GB",
+  "Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site { padding:28px 20px 14px; border-bottom:1px solid var(--line); }
+header.site h1 { margin:0 0 4px; font-size:22px; }
+header.site p { margin:0; color:var(--muted); font-size:13px; }
+main { max-width:960px; margin:0 auto; padding:24px 20px 64px; }
+nav.crumb { font-size:13px; color:var(--muted); margin-bottom:18px; }
+.doc h1 { font-size:24px; border-bottom:1px solid var(--line);
+  padding-bottom:8px; }
+.doc h2 { font-size:19px; margin-top:32px; }
+.doc h3 { font-size:16px; }
+.doc pre { background:var(--code); border:1px solid var(--line);
+  border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px;
+  line-height:1.55; }
+.doc code { background:var(--code); border-radius:4px; padding:1px 5px;
+  font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.doc pre code { background:none; padding:0; }
+.doc table { border-collapse:collapse; width:100%; margin:14px 0;
+  font-size:14px; }
+.doc th, .doc td { border:1px solid var(--line); padding:6px 10px;
+  text-align:left; }
+.doc th { background:var(--card); }
+.doc blockquote { margin:0; padding:4px 14px; border-left:3px solid var(--accent);
+  color:var(--muted); background:var(--card); border-radius:0 6px 6px 0; }
+footer.site { border-top:1px solid var(--line); color:var(--muted);
+  font-size:12px; padding:16px 20px; }
+.cats { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px; }
+.card { background:var(--card); border:1px solid var(--line);
+  border-radius:10px; padding:14px 18px; }
+.card h2 { font-size:16px; margin:0 0 10px; color:var(--fg);
+  border-bottom:1px solid var(--line); padding-bottom:8px; }
+.card ul { list-style:none; margin:0; padding:0; }
+.card li { padding:4px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+.card li:last-child { border-bottom:none; }
+.badge { display:inline-block; font-size:11px; color:var(--muted);
+  border:1px solid var(--line); border-radius:4px; padding:0 6px;
+  margin-left:6px; vertical-align:middle; }
+.meta { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<header class="site"><h1>DA-Hub 文档站</h1><p>德翱数科 Token 中转站平台（LLM API 中转/网关）</p></header>
+<main>
+<nav class="crumb"><a href="../index.html">← 返回目录</a> · 协议与合规</nav>
+<article class="doc"><h1 id="t-p17-04">周边工具与第三方依赖许可证兼容核查（T-P17-04）</h1>
+<ul>
+<li>任务编号：T-P17-04（E10 DOC 泳道）；前序 <code>source-scan-report.md</code>（T-P17-01）、<code>tools/sbom_gate.py</code> / <code>da-hub/dist/sbom.json</code>（T-P17-02）。</li>
+<li>执行日期：2026-12-10。方法：本地盘点 + <strong>一次成功的联网 pip-audit 复核</strong>（OSV/PyPI 可达），<strong>未执行任何 git 命令，未改动 app/ 生产代码、static/、models.py、main.py</strong>。</li>
+<li>结论口径：本报告只做<strong>事实清单 + 风险标注</strong>，兼容性最终判定权在法务；不宣称"全部合规""已获授权"。</li>
+</ul>
+<hr />
+<h2 id="1">1. 盘点范围</h2>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>位置</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python 直接依赖</td>
+<td><code>da-hub/requirements.txt</code>（全仓唯一 Python 依赖清单，11 项，均为 <code>&gt;=</code> 下限声明）</td>
+<td>已盘点</td>
+</tr>
+<tr>
+<td>Python 传递依赖闭包</td>
+<td><code>da-hub/dist/sbom.json</code>（CycloneDX 1.5，35 个组件，由 <code>tools/sbom_gate.py</code> 读当前环境 <code>importlib.metadata</code> 生成）</td>
+<td>已盘点</td>
+</tr>
+<tr>
+<td>本地已装包元数据</td>
+<td><code>importlib.metadata</code>（license 字段 / classifier）</td>
+<td>已盘点（含版本号，见 §2）</td>
+</tr>
+<tr>
+<td>前端依赖</td>
+<td><code>da-hub/static/js/core/package.json</code>（<code>private: true</code>、<code>type: module</code>，<strong><code>dependencies</code> 为空</strong>，无 npm 第三方包、无构建链）</td>
+<td>已盘点，无外部前端包</td>
+</tr>
+<tr>
+<td>部署/运维工具</td>
+<td><code>da-hub/deploy/</code>（nginx / PostgreSQL / Redis / PgBouncer / Prometheus / Grafana / Loki 等配置与脚本）</td>
+<td>已盘点（属部署工具，非代码分发物，见 §4）</td>
+</tr>
+<tr>
+<td>本项目自身 LICENSE / NOTICE</td>
+<td>全仓</td>
+<td><strong>不存在</strong>（见 <code>source-scan-report.md</code> §1.3）；商业闭源发行须补自有版权与许可证声明，属法务动作</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>诚实边界：<code>requirements.txt</code> 用 <code>&gt;=</code> 声明、无 lock 文件，SBOM 与 pip-audit 反映的是<strong>当前解释器已装版本</strong>，不等于生产环境固定版本；生产许可证矩阵须以发版时 <code>pip freeze</code> 锁定版本再次生成 SBOM 后复核。</p>
+</blockquote>
+<hr />
+<h2 id="2">2. 直接依赖许可证矩阵（本地元数据 + 联网漏洞复核）</h2>
+<p>数据来源：<code>importlib.metadata</code> 读取的<strong>实际安装版本</strong>许可证字段/classifier；标注"待核实"者为 classifier 推断、元数据 License 字段为空。pip-audit 于 2026-12-10 联网复核成功（OSV API，<code>--disable-pip --no-deps</code> 针对从已装版本生成的临时 pin 文件 <code>/tmp/e10_doc_pinned.txt</code>）。</p>
+<table>
+<thead>
+<tr>
+<th>包名</th>
+<th>安装版本</th>
+<th>许可证（本地元数据）</th>
+<th>兼容性判断（与本项目 MIT/Apache-2.0 目标）</th>
+<th>联网漏洞复核（pip-audit）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fastapi</td>
+<td>0.115.0</td>
+<td>MIT（classifier）</td>
+<td>宽松，兼容</td>
+<td>无已知漏洞</td>
+</tr>
+<tr>
+<td>uvicorn[standard]</td>
+<td>0.30.6</td>
+<td>BSD-3-Clause（classifier）；extra 引入 uvloop(MIT)/httptools(MIT)/watchfiles(MIT)/websockets(BSD)</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>gunicorn</td>
+<td>26.0.0</td>
+<td>MIT（classifier，License 字段空）</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>sqlalchemy</td>
+<td>2.0.35</td>
+<td>MIT</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>python-docx</td>
+<td>1.2.0</td>
+<td>MIT</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>requests</td>
+<td>2.34.2</td>
+<td>Apache-2.0</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>httpx</td>
+<td>0.27.2</td>
+<td>BSD-3-Clause（classifier）</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>pytest</td>
+<td>7.4.0</td>
+<td>MIT</td>
+<td>宽松，兼容（仅测试期依赖，非运行时）</td>
+<td>⚠️ <strong>PYSEC-2026-1845</strong>（CVE-2025-71176，本地 <code>/tmp/pytest-of-{user}</code> 目录 DoS/提权，影响至 9.0.2；修复 9.0.3）。声明为 <code>&gt;=8.0</code>，本地环境装的是 7.4.0（低于声明，环境偏差）。<strong>待 SRE/质量泳道评估升级</strong></td>
+</tr>
+<tr>
+<td>redis</td>
+<td>8.1.0</td>
+<td>MIT（classifier）</td>
+<td>宽松，兼容</td>
+<td>无</td>
+</tr>
+<tr>
+<td>cryptography</td>
+<td>49.0.0</td>
+<td>Apache-2.0 OR BSD-3-Clause 双许可（metadata classifier；License 字段空）</td>
+<td>宽松，兼容</td>
+<td>⚠️ <strong>PYSEC-2026-3552</strong>（GHSA-g6cj-pr64-35w5 / CVE-2026-69247，PKCS#7 解密 Bleichenbacher 时序侧信道，影响 44.0.0–49.x，修复 50.0.0）。本项目用其做 vault 对称加密，不直接暴露 <code>pkcs7_decrypt_*</code> 入口，<strong>实际可利用性待安全评估</strong>，版本升级<strong>待评估</strong></td>
+</tr>
+<tr>
+<td>psycopg2-binary</td>
+<td>2.9.12</td>
+<td>LGPL with exceptions（License 字段明示）</td>
+<td>⚠️ <strong>弱 Copyleft</strong>：唯一非 MIT/BSD/Apache 项；<code>-binary</code> 为预编译 wheel，通常不触发 LGPL 动态链接义务，<strong>法务书面确认 wheel 分发豁免（T-P17-01 第 6 项、T-P17-03）</strong></td>
+<td>无</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>pip-audit 汇总："Found 4 known vulnerabilities in 2 packages"（pytest 2 条重复 ID、cryptography 2 条重复 ID，实际为 2 个 CVE）；退出码 1 因发现漏洞。<code>requirements.txt</code> 为 <code>&gt;=</code> 声明无法直接审计，临时 pin 文件置于 <code>/tmp</code>，<strong>未写入仓库</strong>。直接对 <code>-r requirements.txt</code> 审计会因 pip 隔离环境升级 pip 失败（沙箱无 wheel/权限），故改用已装版本 pin + <code>--disable-pip --no-deps</code>（如实标注口径差异）。</p>
+</blockquote>
+<hr />
+<h2 id="3-35-sbomjson">3. 传递依赖闭包许可证（35 组件，来自 sbom.json）</h2>
+<table>
+<thead>
+<tr>
+<th>许可证族</th>
+<th>组件</th>
+<th>兼容性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MIT（18）</td>
+<td>PyYAML、SQLAlchemy、annotated-types、anyio、cffi、fastapi、gunicorn、h11、httptools、iniconfig、pluggy、pydantic、pytest、python-docx、redis、urllib3、uvloop、watchfiles</td>
+<td>宽松，兼容</td>
+</tr>
+<tr>
+<td>Apache-2.0（4，含双许可）</td>
+<td>cryptography（Apache-2.0 OR BSD-3-Clause）、packaging（Apache-2.0 OR BSD-2-Clause）、requests、sniffio（MIT OR Apache-2.0）</td>
+<td>宽松，兼容</td>
+</tr>
+<tr>
+<td>BSD（10）</td>
+<td>click、httpcore、httpx、idna、lxml、pycparser、python-dotenv、starlette、uvicorn、websockets</td>
+<td>宽松，兼容</td>
+</tr>
+<tr>
+<td>MPL-2.0（1）</td>
+<td><strong>certifi 2026.6.17</strong>（requests 传递依赖）</td>
+<td>⚠️ <strong>文件级 Copyleft</strong>（MPL-2.0）：仅对修改后的 MPL 文件有开源义务，常规使用（不修改证书包源码）不触发；若分发时修改 certifi 文件须同许可证开源。法务知悉，<strong>待确认</strong></td>
+</tr>
+<tr>
+<td>PSF（1）</td>
+<td>typing_extensions 4.9.0（Python Software Foundation License）</td>
+<td>宽松，兼容（PSF 类似 BSD）</td>
+</tr>
+<tr>
+<td>LGPL（1）</td>
+<td>psycopg2-binary 2.9.12</td>
+<td>见 §2，法务书面确认</td>
+</tr>
+<tr>
+<td>UNKNOWN</td>
+<td>无（<code>sbom.json</code> 中 <code>unknown: []</code>）</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>许可证兼容结论</strong>：传递依赖闭包中<strong>无 GPL/AGPL 强 Copyleft 组件</strong>（<code>sbom_gate.py</code> 门禁对未登记 GPL 系返回 exit 1，当前门禁通过）；需关注项仅 <code>psycopg2-binary</code>（LGPL 弱 Copyleft，已登记）与 <code>certifi</code>（MPL 文件级 Copyleft）。二者均非"不兼容"定论，须法务书面判定。</p>
+<hr />
+<h2 id="4">4. 周边部署/运维工具许可证（非代码分发物）</h2>
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>部署载体</th>
+<th>上游许可证（凭项目常识，<strong>待联网/法务核实</strong>）</th>
+<th>本项目使用方式</th>
+<th>判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nginx</td>
+<td><code>deploy/nginx-*.conf</code>、<code>nginx-da-hub.conf</code> 等配置</td>
+<td>BSD-2-Clause</td>
+<td>反向代理/静态托管，系统包安装，不改源码、不随代码仓库分发</td>
+<td>不触发源码义务</td>
+</tr>
+<tr>
+<td>PostgreSQL 16</td>
+<td><code>deploy/setup_cdb_dahub.sql</code>、<code>pg-da-hub.yml</code>、Tencent CDB</td>
+<td>PostgreSQL License（类 BSD）</td>
+<td>数据库服务，远程/容器使用</td>
+<td>不触发</td>
+</tr>
+<tr>
+<td>PgBouncer</td>
+<td><code>deploy/pgbouncer.ini</code></td>
+<td>BSD-3-Clause</td>
+<td>连接池，系统包安装</td>
+<td>不触发</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td><code>deploy/redis-da-hub.conf</code>、<code>redis-*.sh</code></td>
+<td>BSD-3-Clause（Redis 7.4+ SSPL/RSAL 双许可变更，需按实际安装版本核实）</td>
+<td>状态后端/缓存，系统包安装</td>
+<td>⚠️ <strong>待核实安装版本许可证</strong>（Redis 7.4 之后许可证模型变化）</td>
+</tr>
+<tr>
+<td>Prometheus / Grafana / Loki / Alertmanager</td>
+<td><code>deploy/monitor/</code> 监控栈</td>
+<td>Apache-2.0（Prometheus/Loki/Alertmanager）、AGPL-3.0（Grafana，按版本与发行主体核实）</td>
+<td>运维监控，容器/系统部署，非代码分发物</td>
+<td>使用不触发源码义务；若二次分发 Grafana 镜像须单独评估 AGPL</td>
+</tr>
+<tr>
+<td>certbot / acme</td>
+<td><code>deploy/da-hub-certbot.sh</code>、<code>nginx-acme.inc</code></td>
+<td>Apache-2.0 / MIT（待核实）</td>
+<td>TLS 证书自动化</td>
+<td>不触发</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>部署工具均通过系统包/容器使用，未修改源码、未纳入代码仓库分发，属运维依赖而非分发物；本节为<strong>事实登记 + 待核实标注</strong>，不构成"完全无义务"的法务结论（尤其 Grafana AGPL 与 Redis 新许可模型）。</p>
+</blockquote>
+<hr />
+<h2 id="5">5. 不兼容项 / 待确认项清单（如实登记）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>事项</th>
+<th>性质</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>全仓无自有 LICENSE / NOTICE / 版权头</td>
+<td>商业闭源发行前置</td>
+<td><strong>待法务</strong>：补自有版权与许可证声明（若认定含 one-api MIT 派生，还需补其版权声明，见 T-P17-01 §⑤）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>psycopg2-binary（LGPL-3.0 + linking exception）</td>
+<td>弱 Copyleft</td>
+<td><strong>待法务书面确认</strong> wheel 分发豁免（T-P17-03）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>certifi（MPL-2.0，文件级 Copyleft）</td>
+<td>条件性 Copyleft</td>
+<td><strong>待法务知悉</strong>：不修改 certifi 文件即不触发；修改须同许可证开源</td>
+</tr>
+<tr>
+<td>4</td>
+<td>pytest 7.4.0（本地装版 &lt; 声明 &gt;=8.0）PYSEC-2026-1845</td>
+<td>漏洞（非许可证）</td>
+<td><strong>待质量/SRE</strong>：按 pin 升级到 &gt;=9.0.3 并复跑门禁</td>
+</tr>
+<tr>
+<td>5</td>
+<td>cryptography 49.0.0 PYSEC-2026-3552</td>
+<td>漏洞（非许可证）</td>
+<td><strong>待安全评估</strong>：升级 50.0.0+；评估本项目 vault 用法是否触及 pkcs7 入口</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Redis / Grafana 上游许可证版本差异</td>
+<td>待核实</td>
+<td><strong>待联网/法务</strong>：按实际安装版本与发行主体确认</td>
+</tr>
+<tr>
+<td>7</td>
+<td>白皮书宣称「fork one-api（MIT）为代码基线」与代码实况（Python 全新实现）矛盾</td>
+<td>来源叙述风险</td>
+<td><strong>待项目方书面澄清</strong>（T-P17-03 输入，见 <code>source-scan-report.md</code> §3.2/§⑤）</td>
+</tr>
+<tr>
+<td>8</td>
+<td>无 lock 文件、依赖版本漂移</td>
+<td>审计口径风险</td>
+<td><strong>待 SRE</strong>：发版时 <code>pip freeze</code> 锁定并重生 SBOM 与漏洞复核</td>
+</tr>
+</tbody>
+</table>
+<p><strong>没有发现已定性的"强 Copyleft（GPL/AGPL）进入代码分发闭包"项</strong>——但这不是"无风险"证明，而是当前 SBOM 闭包 + 使用方式下的事实；许可证冲突最终判定、供应链漏洞处置排期均属法务/安全泳道。</p>
+<hr />
+<h2 id="6">6. 复现命令（本次实际执行）</h2>
+<pre><code class="language-bash"># 本地元数据盘点（只读）
+python3 -c &quot;from importlib import metadata; ...&quot;     # §2 直接依赖版本/许可证
+
+# 联网漏洞复核（成功；pin 文件在 /tmp，不入库）
+python3 -m pip_audit -r /tmp/e10_doc_pinned.txt --disable-pip --no-deps --format json
+
+# 直接审计 requirements 失败（沙箱无法升级隔离环境 pip）：
+# python3 -m pip_audit -r da-hub/requirements.txt  # -&gt; Failed to upgrade pip
+
+# SBOM / 许可证门禁（前序产物，已通过）
+python3 tools/sbom_gate.py --no-pip-audit          # -&gt; da-hub/dist/sbom.json
+</code></pre>
+<p><em>报告生成：e10-doc · T-P17-04 · 2026-12-10 · 本地盘点 + 一次成功联网 pip-audit；未执行 git；不替代法务判定。</em></p></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+</main>
+<footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
+</body>
+</html>
