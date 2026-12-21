@@ -109,7 +109,7 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <ul>
 <li>轮换/吊销 Key：<a href="key-rotation.html"">密钥轮换</a> + 用户中心 <code>#/keys</code>（<code>GET/POST /api/me/tokens</code>）。</li>
 <li>查用量与导出：<a href="usage-api.html"">用量 API</a>（<code>GET /api/me/usage?format=csv</code>）+ 用户中心 <code>#/usage</code>。</li>
-<li>核对账单/发票：<a href="usage-api.html"">用量 API §账单分组</a>（<code>GET /api/me/bills</code>、<code>/invoices</code>）+ <a href="invoice-tax-compliance.html"">发票与税务合规</a>。</li>
+<li>核对账单/发票：<a href="usage-api.html"">用量 API §账单分组</a>（<code>GET /api/me/bills</code>、<code>/invoices</code>）；发票与税务合规说明为内部文档，公开站不提供。</li>
 <li>模型下线迁移：<a href="model-deprecation-migration-sop.html"">模型下线迁移 SOP</a>。</li>
 <li>工具接入：<a href="tool-compat-matrix.html"">工具兼容矩阵</a> + 生成代码接口。</li>
 </ul>
@@ -123,9 +123,9 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <ul>
 <li>请求链路与模块：<a href="developer-portal/architecture.html"">架构说明</a>。</li>
 <li>计费口径（为何这样算）：<a href="market-api.html"">模型广场 API §价格同源/计费口径公示</a> + <a href="usage-api.html"">用量 API §计费口径三点补充、近实时 vs 结算</a>。</li>
-<li>数据与内容处理边界：<a href="privacy-claim-audit.html"">隐私声明审计</a> + <a href="data-catalog.html"">数据目录</a>。</li>
+<li>数据与内容处理边界：<a href="pia-template.html"">隐私影响评估（PIA）模板</a> + <a href="data-catalog.html"">数据目录</a>。</li>
 <li>Agent 安全边界：<a href="agent-safety-agbom.html"">Agent 安全 AG-BOM</a>。</li>
-<li>商业合规：<a href="commercial-compliance-checklist.html"">商业合规检查清单</a> + <a href="20-Token%E4%B8%AD%E8%BD%AC%E7%AB%99API%E6%9C%8D%E5%8A%A1%E5%8D%8F%E8%AE%AE.html"">服务协议</a> / <a href="21-Token%E4%B8%AD%E8%BD%AC%E7%AB%99API%E6%9C%8D%E5%8A%A1%E5%8D%8F%E8%AE%AE%EF%BC%88%E5%90%8E%E4%BB%98%E8%B4%B9%E7%89%88%EF%BC%89.html"">后付费版协议</a>（后付费版为条款文本；代码尚无后付费计费形态，见 <code>usage-api.md</code> §计费口径三点补充②）。</li>
+<li>商业合规：商业合规检查清单、服务协议、后付费版协议均为内部文档，公开站不提供（后付费版为条款文本；代码尚无后付费计费形态，见 <code>usage-api.md</code> §计费口径三点补充②）。</li>
 </ul>
 <blockquote>
 <p>机器可读索引见 <a href="llms.txt"">llms.txt</a>；该索引同样列出上述真实路径与一句话说明，供 AI 爬虫 / 编码 agent 使用。</p>
@@ -230,7 +230,7 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 </tr>
 </tbody>
 </table></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-21 14:00:55 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>
