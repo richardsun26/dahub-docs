@@ -126,7 +126,7 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 </table>
 <hr />
 <h2 id="2">2. 前置条件（与代码强相关的配置项）</h2>
-<p>以下环境变量均由 <code>EnvironmentFile=/etc/da-hub.env</code> 注入，<strong>所有实例必须一致</strong>：</p>
+<p>以下环境变量均由部署方通过受控环境配置注入（systemd <code>EnvironmentFile=</code> 指向部署方确定的路径），<strong>所有实例必须一致</strong>：</p>
 <table>
 <thead>
 <tr>
@@ -313,7 +313,7 @@ server {
 <h3 id="43-canary">4.3 灰度（canary）启用</h3>
 <p>按 <code>deploy/nginx-canary.conf</code> 头部注释执行：
 1. <code>systemctl enable --now da-hub-canary</code>
-2. 配置文件放到 <code>/etc/nginx/conf.d/nginx-canary.inc</code>
+2. 配置文件放到部署方的 Nginx 配置目录（如 <code>&lt;NGINX_CONF_DIR&gt;/nginx-canary.inc</code>）
 3. <code>nginx -t &amp;&amp; nginx -s reload</code></p>
 <blockquote>
 <p>注意：<code>mirror</code> 流量镜像会复制请求体，<strong>SSE 流式场景慎用</strong>，建议仅对非流式管理路径启用。</p>
@@ -414,7 +414,7 @@ server {
 <li><strong>会话状态</strong>：当前为服务端 session（<code>session_store</code>），多实例需确认其后端可共享
    （Redis 后端下已支持）。</li>
 </ol></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-21 14:21:13 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>
