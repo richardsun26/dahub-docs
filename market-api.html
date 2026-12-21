@@ -527,7 +527,7 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <tr>
 <td>Fast 加价与降级</td>
 <td>未实现</td>
-<td>pricing.py 无 Fast 倍率，网关无 Fast 档位 / ramp 超限降级计费；当前只有分组倍率</td>
+<td>pricing.py 无 Fast 倍率，网关无 Fast 档位 / ramp 超限降级计费，当前只有分组倍率；<strong>官方当前未公开 Fast/Priority 倍率与 ramp 降级计费语义</strong>（见下方诚实边界），不编造未公开计费规则</td>
 </tr>
 <tr>
 <td>400/401/403/429/5xx 不计费</td>
@@ -542,12 +542,13 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <tr>
 <td>499 全额计费</td>
 <td>未实现</td>
-<td>无 499 独立状态码与全额计费规则；流式断连按已交付内容结算，不编造 499 全额计费</td>
+<td>无 499 独立状态码与全额计费规则，流式断连按已交付内容结算；<strong>官方当前未公开 499 全额计费语义</strong>（见下方诚实边界），不编造未公开计费规则</td>
 </tr>
 </tbody>
 </table>
-<p>验收：<code>tests/test_e9_billing_caliber_page.py</code>（接口同源字段 + 页面接线 + 未实现项灰显 + 代码事实校验）。</p></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+<p><strong>对标依据诚实边界（实测 2026-12-21）</strong>：官方定价页 <code>https://openai.com/api/pricing/</code> 当前仅列 Standard、Batch -50%、Data residency +10%，官方文档 <code>https://developers.openai.com/api/docs/pricing</code> 亦无 Fast/Priority 倍率档位说明；两处均未公开「Fast 倍率」或「499 全额计费」语义。第三方文章对客户端超时/断连的上游口径为「费用未决（Uncertain）」而非「499 全额计费」，仅官方容量 429 免计费。因此 Fast 加价与降级、499 全额计费两条<strong>保持「未实现」且不以任何未公开计费规则为对标依据</strong>；本仓流式断连按已交付内容结算，不编造未公开计费规则，亦不实现未公开的 Fast 倍率或 499 全额计费。</p>
+<p>验收：<code>tests/test_e9_billing_caliber_page.py</code>（接口同源字段 + 页面接线 + 未实现项灰显 + 代码事实校验）；<code>tests/test_e55_billing_caliber_honesty.py</code>（对标口径诚实边界：含官方未公开字样、不含编造倍率表述）。</p></article>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-21 14:13:25 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>
