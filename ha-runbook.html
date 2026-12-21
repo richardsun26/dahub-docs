@@ -207,7 +207,7 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <ol>
 <li><strong>PG 主备份</strong>：解析 <code>DA_DATABASE_URL</code>；本地容器走 <code>docker exec pg_dump</code>，云 CDB 走宿主机 <code>pg_dump</code>（<strong>备份走主库</strong>保证一致性）→ <code>/var/backups/da-hub/da_hub.pg.&lt;TS&gt;.sql</code>。</li>
 <li><strong>SQLite 回退快照</strong>：<code>sqlite3 .backup</code> 在线一致快照（仅历史回退）。</li>
-<li><strong>密钥/凭据/配置</strong>：<code>/etc/da-hub.env</code>、<code>da_hub.creds</code>、<code>da_hub.token</code>、<code>.env</code> → 覆盖式 <code>latest</code>。</li>
+<li><strong>密钥/凭据/配置</strong>：部署方受控环境配置文件 <code>&lt;ENV_FILE_PATH&gt;</code>、<code>da_hub.creds</code>、<code>da_hub.token</code>、<code>.env</code> → 覆盖式 <code>latest</code>。</li>
 <li><strong>Redis</strong>：触发 BGSAVE 落 RDB（恢复配合 AOF）。</li>
 <li><strong>保留策略</strong>：DB 快照保留最近 <strong>30 份</strong>；异地同步由 <code>deploy/backup_offsite.sh</code> 按 <code>DA_OFFSITE_TARGET</code> 执行（保留期待配置确认）。</li>
 <li><strong>云侧</strong>：CDB 自动备份 + PITR 在控制台开启，计费/审计数据保留期建议 ≥30 天（具体天数待配置确认）。</li>
@@ -388,7 +388,7 @@ integrity_check）→ 数据一致性（行数/样值/凭据与备份时基线�
 离线目标未接入前，平台整体 3-2-1 处于「配置就绪、生产介质待运维接入」
 状态；生产演练按 §12 季度节奏执行并补录本表。</p>
 </blockquote></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-21 14:21:13 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>
