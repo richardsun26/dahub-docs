@@ -31,14 +31,11 @@
 ## 参考与合规
 
 - [服务等级协议（SLA）](sla.md)：可用性口径与观测。
-- [退款政策](refund-policy.md)：退款规则与流程。
 - [数据目录](data-catalog.md)：数据实体、字段与留存口径。
-- [隐私声明审计](privacy-claim-audit.md)：平台数据/内容处理声明与代码事实对照。
-- [发票与税务合规](invoice-tax-compliance.md)：发票类型与开票口径。
-- [商业合规检查清单](commercial-compliance-checklist.md)：上线合规项清单。
-- [API 服务协议](20-Token中转站API服务协议.md) / [后付费版协议](21-Token中转站API服务协议（后付费版）.md)：服务条款（后付费版为条款文本，代码尚无后付费计费形态，见 usage-api.md）。
+- [隐私影响评估（PIA）模板](pia-template.md)：隐私影响评估模板（非审核证据）。
 - [FinOps 可观测看板](grafana_llm_finops.md)：Grafana 看板与指标口径。
 - [Agent 安全 AG-BOM](agent-safety-agbom.md)：AI agent 安全能力与边界。
+- 退款政策、隐私声明审计、发票与税务合规、商业合规检查清单、API 服务协议、后付费版协议均为内部文档，公开站不提供（后付费版为条款文本，代码尚无后付费计费形态，见 usage-api.md）。
 
 ## 语言版本现状（诚实标注）
 
