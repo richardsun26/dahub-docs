@@ -7010,6 +7010,16 @@
             }
           },
           {
+            "in": "query",
+            "name": "request_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -9638,7 +9648,7 @@
     },
     "/api/admin/recharge/{oid}/refund": {
       "post": {
-        "description": "充值退款（仅已支付订单）。",
+        "description": "充值退款（仅已入账的已支付订单；对公已核验未入账单拒绝退款）。",
         "operationId": "admin_refund_recharge_api_admin_recharge__oid__refund_post",
         "parameters": [
           {
@@ -16344,7 +16354,7 @@
     },
     "/api/payment/offline/orders/{order_no}/verify": {
       "post": {
-        "description": "对公订单人工核验通过：待核验 → 已核验（走 _audit 审计）。\n\n诚实边界：仅流转状态机，不自动入账、不调用 recharge_wallet；\n真实资金入账仍须走管理员充值确认流程。",
+        "description": "对公订单人工核验通过：待核验 → 已核验（走 _audit 审计）。\n\n诚实边界：仅流转状态机并在 remark 打「已核验」标记，不自动入账、不调用\nrecharge_wallet；真实资金入账仍须走管理员充值确认流程（admin /recharge/{oid}/confirm），\nconfirm 识别该标记后入账并清除标记，未入账前不可退款。",
         "operationId": "verify_offline_order_api_payment_offline_orders__order_no__verify_post",
         "parameters": [
           {
