@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DA-Hub 文档站</title>
+<title>工具兼容矩阵与实测登记（T-P8-02 / E12 GROW） · DA-Hub 文档站</title>
 <style>
 :root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
   --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
@@ -299,7 +299,7 @@ python3 -m pytest -q tests/test_market_codegen.py tests/test_market_params.py te
 <li><strong>前端移交（该移交项已失效）</strong>：<code>index.html</code> 的 T-P6-05 内联样式/onclick 已由 FE/安全泳道收口，实测严格 CSP 计数为 0（内联 style/script/onclick 均归零），本条遗留移交项不再成立；六款客户端工具的 <code>NOT_VERIFIED / BLOCKED</code> 状态不受影响，仍保持。</li>
 <li><strong>计费确认闸门服务端费用上限（已于 E27 T-P8-03 收口）</strong>：前端一次性勾选不再是无防护点——凡携带 Playground 计费确认标记（<code>X-Da-Playground-Billing: confirm</code>）的 <code>/v1/*</code> 计费请求，预扣额（预估费用×reserve_factor）超过管理端 settings 键 <code>playground_cost_cap_cny</code>（单次请求费用上限，元/CNY）时，网关在预扣/调用上游之前拒绝（402 <code>playground_cost_cap_exceeded</code>）并写审计（<code>playground.cost_cap_exceeded</code>，含上限值、预估费用、脱敏 key 前缀）；上限配置非法时 fail-closed 拒绝 Playground 计费请求并审计告警（403 <code>playground_cost_cap_invalid</code>），普通非 Playground 请求不受影响。默认空 = 关闭，关闭时网关行为与未上线时逐字段一致。实现：<code>da-hub/app/routers/gateway.py</code>（<code>_playground_cost_gate</code>，三个计费入口接线）、<code>da-hub/app/routers/admin.py</code>（settings 写入校验，非法 400）、<code>da-hub/static/js/pages/admin-console.js</code>（标记头）。诚实边界：该上限是<strong>单次请求费用上限</strong>，不是配额/预算体系，也不约束普通 API 调用（那由配额/限流体系负责）；它只约束主动自报 Playground 标记的请求。验收：<code>tests/test_e27_playground_cost_cap.py</code> 16 passed（含默认关闭逐字段等价、超限拒绝+审计、等于上限放行、非法 fail-closed、非 Playground 不受影响、管理端 400）。</li>
 </ol></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-20 21:55:18 · 静态产物，无脚本依赖</p>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-24 15:28:11 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>

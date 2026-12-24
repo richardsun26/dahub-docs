@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DA-Hub 文档站</title>
+<title>模型广场 API —— 六维筛选 / 分页 / 排序（T-P2-01） · DA-Hub 文档站</title>
 <style>
 :root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
   --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
@@ -548,7 +548,7 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 </table>
 <p><strong>对标依据诚实边界（实测 2026-12-21）</strong>：官方定价页 <code>https://openai.com/api/pricing/</code> 当前仅列 Standard、Batch -50%、Data residency +10%，官方文档 <code>https://developers.openai.com/api/docs/pricing</code> 亦无 Fast/Priority 倍率档位说明；两处均未公开「Fast 倍率」或「499 全额计费」语义。第三方文章对客户端超时/断连的上游口径为「费用未决（Uncertain）」而非「499 全额计费」，仅官方容量 429 免计费。因此 Fast 加价与降级、499 全额计费两条<strong>保持「未实现」且不以任何未公开计费规则为对标依据</strong>；本仓流式断连按已交付内容结算，不编造未公开计费规则，亦不实现未公开的 Fast 倍率或 499 全额计费。</p>
 <p>验收：<code>tests/test_e9_billing_caliber_page.py</code>（接口同源字段 + 页面接线 + 未实现项灰显 + 代码事实校验）；<code>tests/test_e55_billing_caliber_honesty.py</code>（对标口径诚实边界：含官方未公开字样、不含编造倍率表述）。</p></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-21 14:13:25 · 静态产物，无脚本依赖</p>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-24 15:28:11 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>

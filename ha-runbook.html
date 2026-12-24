@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DA-Hub 文档站</title>
+<title>高可用（HA）部署 Runbook —— DA-Hub / Token 中转站 · DA-Hub 文档站</title>
 <style>
 :root { --bg:#0f1117; --card:#171a23; --line:#2a2f3d; --fg:#e6e8ee;
   --muted:#9aa1b2; --accent:#5b9dff; --code:#11141b; }
@@ -75,14 +75,14 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <tbody>
 <tr>
 <td>主库（写）</td>
-<td><code>postgres-7epa9js4</code></td>
-<td><code>sh-postgres-7epa9js4.sql.tencentcdb.com:22100</code></td>
+<td><code>postgres-&lt;PRIMARY_CDB_ID&gt;</code></td>
+<td><code>sh-postgres-&lt;PRIMARY_CDB_ID&gt;.sql.tencentcdb.com:&lt;PRIMARY_CDB_PORT&gt;</code></td>
 <td>鉴权/计费/配额/支付/租户等强一致读写</td>
 </tr>
 <tr>
 <td>副库（读）</td>
-<td><code>postgres-ry165v3e</code></td>
-<td><code>sh-postgres-ry165v3e.sql.tencentcdb.com:26240</code></td>
+<td><code>postgres-&lt;REPLICA_CDB_ID&gt;</code></td>
+<td><code>sh-postgres-&lt;REPLICA_CDB_ID&gt;.sql.tencentcdb.com:&lt;REPLICA_CDB_PORT&gt;</code></td>
 <td>历史报表/批量导出等可容忍延迟的读</td>
 </tr>
 </tbody>
@@ -113,8 +113,8 @@ footer.site { border-top:1px solid var(--line); color:var(--muted);
 <h2 id="4">4. 网络与安全</h2>
 <ul>
 <li><strong>SSL</strong>：CDB 强制 <code>sslmode=require</code>。<code>app/db.py</code> 对远程 URL 自动补 <code>?sslmode=require</code>；环境变量里也建议显式写全。</li>
-<li><strong>内网优先</strong>：应用若在 Lighthouse，经公网地址访问 CDB 有延迟+出流量费+暴露面。建议用<strong>云联网/内网互联</strong>走内网 <code>172.17.0.16:5432</code>（主），降低延迟与暴露。</li>
-<li><strong>安全组收口</strong>：<code>7epa9js4</code> 当前入站 <code>0.0.0.0/0 ACCEPT:22100</code> 过宽，应改为仅放行应用服务器 IP；<code>ry165v3e</code> 同理仅放行应用与运维 IP。</li>
+<li><strong>内网优先</strong>：应用若在 Lighthouse，经公网地址访问 CDB 有延迟+出流量费+暴露面。建议用<strong>云联网/内网互联</strong>走内网 <code>&lt;PRIMARY_CDB_PRIVATE_HOST&gt;:&lt;PRIMARY_CDB_PRIVATE_PORT&gt;</code>（主），降低延迟与暴露。</li>
+<li><strong>安全组收口</strong>：主库安全组 <code>&lt;PRIMARY_SG_ID&gt;</code> 当前入站 <code>&lt;ANY_CIDR&gt; ACCEPT:&lt;PRIMARY_CDB_PORT&gt;</code> 过宽，应改为仅放行应用服务器 IP；副库安全组 <code>&lt;REPLICA_SG_ID&gt;</code> 同理仅放行应用与运维 IP。</li>
 </ul>
 <hr />
 <h2 id="5">5. 备份与容灾</h2>
@@ -388,7 +388,7 @@ integrity_check）→ 数据一致性（行数/样值/凭据与备份时基线�
 离线目标未接入前，平台整体 3-2-1 处于「配置就绪、生产介质待运维接入」
 状态；生产演练按 §12 季度节奏执行并补录本表。</p>
 </blockquote></article>
-<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-21 14:21:13 · 静态产物，无脚本依赖</p>
+<p class="meta">由 tools/build_docs_site.py 生成 · 2026-12-24 15:28:11 · 静态产物，无脚本依赖</p>
 </main>
 <footer class="site">DA-Hub Docs · 本站由 docs/ 下 Markdown 构建生成</footer>
 </body>
